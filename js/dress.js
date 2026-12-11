@@ -394,7 +394,8 @@ function* buildSkinSteps(who, sp) {
   // Six rings spread the shoulder's curvature into the trunk; each hero keeps its own width and bind pose.
   const base = SKIN[who], D = sp.torso.rows.sheetBase ? {...base,k:[who==='clyde'?.042:.034,...base.k.slice(1)],bridge:[6,base.bridge[1]]} : base, b = sp.b, NC = sp.torso.rows.sheetDensity?.[1] || SKIN_COLS[0], NA_ = SKIN_COLS[1], NG = SKIN_COLS[2], NP = 96;
   // the bind pose: the rig's own solve, the arms out from the sides, the legs apart, all else at rest
-  const pose = basePose(), La = (b.ua + b.fa) * 0.995, ae = D.arms[0] * Math.PI / 180, az = D.arms[1] * Math.PI / 180, la = D.legs * Math.PI / 180;
+  const arms = sp.torso.rows.bindArms || D.arms;
+  const pose = basePose(), La = (b.ua + b.fa) * 0.995, ae = arms[0] * Math.PI / 180, az = arms[1] * Math.PI / 180, la = D.legs * Math.PI / 180;
   yield;
   Object.assign(pose, { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, grip: 0, bY: 0, bP: 0, bR: 0, lY: 0, lP: 0, eR: 0, eL: 0, kR: 0, kL: 0, flip: 0, sq: 1, aR: Math.PI / 2, aL: -Math.PI / 2 });
   // (the arms ae from straight down and az from straight ahead toward the side: the hand's target round the neck, as the rig reads it)

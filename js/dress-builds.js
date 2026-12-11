@@ -271,7 +271,7 @@ function fistGeometry() {
 // the hand from the wrist, x across it, the thumb's side +, z off the palm): the palm from inside the wrist, as wide there as the
 // forearm's end, to 8.4 cm across the knuckles; four fingers side by side, the middle reaching 18.5 cm from the wrist, each curling
 // toward the palm (34° at its tip); the thumb off the palm's front edge, 28° out. A mitten read as a paddle
-function openHandGeometry(curl = 0) { // curl: 0 the approved relaxed hand, 1 a fist, -1 flat (the knife-hand); the same mesh at every curl, so they blend (handShape)
+function openHandGeometry(curl = 0, relaxed = false) { // curl: 0 the approved relaxed hand, 1 a fist, -1 flat (the knife-hand); the same mesh at every curl, so they blend (handShape)
   const pos = [], idx = [];
   // a loft along a centreline from P0 along D0, turned about A (⊥ D0) by curl(s); rows [s, half across (A), half thick (A × d)], N
   // round; its ends closed by fans
@@ -292,15 +292,26 @@ function openHandGeometry(curl = 0) { // curl: 0 the approved relaxed hand, 1 a 
   // 1.14 of round 2's), the fingers fanned a little and curled further, the thumb along the hand's edge; its root from inside the forearm
   // to just outside the wrist's end, so the forearm runs on into the back of the hand: flush with it, the rim drew a cuff there)
   const Y = [0, 1, 0], X = [1, 0, 0], k = 1.14;
-  tube([[-0.045, 0.026, 0.024], [-0.02, 0.0355, 0.0325], [0, 0.0355, 0.033], [0.015, 0.0385, 0.028], [0.03, 0.042, 0.022], [0.05 * k, 0.0395 * k, 0.016 * k], [0.075 * k, 0.0395 * k, 0.0145 * k], [0.092 * k, 0.038 * k, 0.0128 * k], [0.101 * k, 0.035 * k, 0.0105 * k], [0.107 * k, 0.029 * k, 0.007 * k]], [0, 0, 0], Y, X, () => 0, 14);
+  // The loft starts at P0. Set the hanging palm back into the wrist so the fingers emerge at the knuckles.
+  tube([[-0.045, 0.026, 0.024], [-0.02, 0.0355, 0.0325], [0, 0.0355, 0.033], [0.015, 0.0385, 0.028], [0.03, 0.042, 0.022], [0.05 * k, 0.0395 * k, 0.016 * k], [0.075 * k, 0.0395 * k, 0.0145 * k], [0.092 * k, 0.038 * k, 0.0128 * k], [0.101 * k, 0.035 * k, 0.0105 * k], [0.107 * k, 0.029 * k, 0.007 * k]], [0, relaxed ? -0.052 : 0, 0], Y, X, () => 0, 14);
   // the fingers: [across, where they leave the palm, length, half width, fan (radians toward the thumb's side)], their backs level with the
   // knuckles' (centred on the palm, they stepped down from it like a shelf), curling toward the palm mostly near the tips
   for (const [x, y0, L, hw, f] of [[0.029, 0.084, 0.088, 0.0095, 0.1], [0.0095, 0.086, 0.1, 0.0098, 0.035], [-0.0095, 0.084, 0.094, 0.0095, -0.035], [-0.028, 0.079, 0.076, 0.0085, -0.1]]) {
-    const D = [Math.sin(f), Math.cos(f), 0], Ax = [Math.cos(f), -Math.sin(f), 0];
-    tube([[0, hw * k, 0.0095 * k], [0.015 * k, hw * k, 0.0088 * k], [L * k * 0.5, hw * k * 0.9, 0.0078 * k], [L * k * 0.8, hw * k * 0.78, 0.007 * k], [L * k - 0.006, hw * k * 0.6, 0.0058 * k], [L * k, hw * k * 0.2, 0.002 * k]], [x * k, y0 * k, -0.0035 * k], D, Ax, (sv) => { const u = Math.max(0, sv) / (L * k), r = 0.55 * Math.pow(u, 1.6); return curl >= 0 ? lerp(r, 1.45 * Math.min(1, u / 0.12) + 2.9 * u, curl) : lerp(r, 0.04 * u, -curl); }, 10); // (a fist bends at the knuckle, then down the finger into the palm)
+    // A hanging hand has a loose cascade from index to little finger.
+    const fan = relaxed ? f * 1.45 : f;
+    const D = [Math.sin(fan), Math.cos(fan), 0], Ax = [Math.cos(fan), -Math.sin(fan), 0];
+    const rows = [[0, hw * k, 0.0095 * k], [0.015 * k, hw * k, 0.0088 * k], [L * k * 0.5, hw * k * 0.9, 0.0078 * k], [L * k * 0.8, hw * k * 0.78, 0.007 * k], [L * k - 0.006, hw * k * 0.6, 0.0058 * k], [L * k, hw * k * 0.2, 0.002 * k]];
+    tube(rows, [x * k, y0 * k, -0.0035 * k], D, Ax, (sv) => {
+      const u = Math.max(0, sv) / (L * k);
+      const r = relaxed
+        ? 0.11 + (0.78 - 8 * x) * sstep(0.16, 0.85, u) + 0.25 * sstep(0.8, 1, u)
+        : 0.55 * Math.pow(u, 1.6);
+      return curl >= 0 ? lerp(r, 1.45 * Math.min(1, u / 0.12) + 2.9 * u, curl) : lerp(r, 0.04 * u, -curl);
+    }, 10); // (a fist bends at the knuckle, then down the finger into the palm)
   }
-  const D0 = [0.26, 0.93, 0.26], l = Math.hypot(...D0); D0.forEach((v, q) => { D0[q] = v / l; }); const A = [D0[1], -D0[0], 0], la = Math.hypot(...A); A.forEach((v, q) => { A[q] = v / la; });
-  tube([[0, 0.0125 * k, 0.0115 * k], [0.023 * k, 0.0125 * k, 0.011 * k], [0.046 * k, 0.0112 * k, 0.0102 * k], [0.063 * k, 0.0095 * k, 0.009 * k], [0.074 * k, 0.007 * k, 0.007 * k], [0.08 * k, 0.003 * k, 0.003 * k]], [0.029 * k, 0.012, 0.006], D0, A, (sv) => (curl >= 0 ? lerp(0.25, 1.1, curl) : lerp(0.25, 0.05, -curl)) * sv / (0.08 * k), 12);
+  const D0 = relaxed ? [0.29, 0.95, 0.28] : [0.26, 0.93, 0.26], l = Math.hypot(...D0); D0.forEach((v, q) => { D0[q] = v / l; }); const A = [D0[1], -D0[0], 0], la = Math.hypot(...A); A.forEach((v, q) => { A[q] = v / la; });
+  const thumb = k * (relaxed ? 1.28 : 1);
+  tube([[0, 0.0125 * k, 0.0115 * k], [0.023 * thumb, 0.0125 * k, 0.011 * k], [0.046 * thumb, 0.0112 * k, 0.0102 * k], [0.063 * thumb, 0.0095 * k, 0.009 * k], [0.074 * thumb, 0.007 * k, 0.007 * k], [0.08 * thumb, 0.003 * k, 0.003 * k]], [0.029 * k, 0.012, 0.006], D0, A, (sv) => (curl >= 0 ? lerp(0.25, 1.1, curl) : lerp(0.25, 0.05, -curl)) * sv / (0.08 * k), 12);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // his hand's three shapes, made once (2026-10-08, the user: "his hands are just wide open at all times, either make his hands less detailed
@@ -320,7 +331,7 @@ function veeGestureHand(ent, i) {
 }
 const HAND_SHAPES = {
   make() { if (this.base) return; this.base = openHandGeometry(0); this.flat = openHandGeometry(-1).attributes.position.array; this.fist = openHandGeometry(1).attributes.position.array; this.rest = this.base.attributes.position.array.slice(); },
-  blend(g, c) { const P = g.attributes.position, a = P.array, r = this.rest, o = c >= 0 ? this.fist : this.flat, k = Math.abs(c); for (let i = 0; i < a.length; i++) a[i] = r[i] + (o[i] - r[i]) * k; P.needsUpdate = true; g.computeVertexNormals(); },
+  blend(g, c) { const P = g.attributes.position, a = P.array, r = g.userData.relaxedHand || this.rest, o = c >= 0 ? this.fist : this.flat, k = Math.abs(c); for (let i = 0; i < a.length; i++) a[i] = r[i] + (o[i] - r[i]) * k; P.needsUpdate = true; g.computeVertexNormals(); },
 };
 // a static shoe or boot, made once: a lofted sole from the heel (z −) to the toe (z +), its height and width along it; heel: lift
 // seal: both ends drawn closed (the suit's foot, 2026-10-06: its open ends read from the side as a slab cut off at the toe and heel)

@@ -48,7 +48,7 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
   customProgramCacheKey() {
     const U = this.uniforms || {}, look = this.look || {}, sig = [this.type, this.kind, this.userData.castBody ? 'cast' : '', SLICE ? 'slice' : '', look.sheet ? 'sheet' : '', look.stars ? 'stars' : '', look.rootK != null ? 'root' + look.rootK : '', look.cableEdge || '', look.print ? 'print' : ''];
     for (const k of Object.keys(U).sort()) { const v = U[k] && U[k].value; sig.push(Array.isArray(v) ? k + '[' + v.length + ']' : k); }
-    for (const { property, childNode } of this._getNodeChildren()) if (!OWN_NODES.has(property)) sig.push(property + ':' + childNode.getCacheKey(true));
+    for (const { property, childNode } of this._getNodeChildren()) if (!OWN_NODES.has(property) && !(U.uInkHull && property === 'positionNode')) sig.push(property + ':' + childNode.getCacheKey(true));
     return sig.join('|');
   }
   make(geo) {
@@ -64,6 +64,11 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
     // the suits' line and trace tables, the same way (a table of the same length only: the program's arrays have this one's)
     const arr = (name, type) => { const slot = U[name], n = slot.value.length; return uniformArray(slot.value, type).onObjectUpdate(function (frame) { const s = src(frame, name); this.array = s && Array.isArray(s.value) && s.value.length === n ? s.value : slot.value; }); };
     const f = (name, v) => r(name, 'float', float(v));
+    if (U.uInkHull) {
+      this.positionNode = positionGeometry.add(attribute('normal', 'vec3').mul(f('uInkHull', 0)));
+      this.colorNode = vec3(0.001, 0.001, 0.002).mul(Light.whiteNode());
+      return;
+    }
     const sheet = !!look.sheet, stars = !!look.stars, ribbon = !!U.uRibbonT, rootK = U.uScalp && look.rootK != null ? look.rootK : null, sewn = !!U.uBandLo2;
     const white = Light.whiteNode(), lit = f('uLit', 1), W = positionWorld;
     const n = ink ? normalWorldGeometry : normalWorldGeometry.mul(faceDirection); // (an open garment's inside is in its own shadow, not all edge)
@@ -112,12 +117,21 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
       if (sheet) {
         const q = max(nv, 0).mul(max(nv, 0));
         band = float(1).sub(smoothstep(0.75, 2, q.div(max(fwidth(q), 1e-5))));
+        if (U.uFootBand) {
+          const cut = f('uFootBand', 0.29);
+          const footEdge = smoothstep(cut, cut.add(0.055), abs(nv)).oneMinus();
+          band = max(band, footEdge.mul(smoothstep(0.006, 0.035, positionGeometry.y)));
+        }
         if (U.uSheetW) {
           // A broader silver edge on the limbs, with a much narrower band on the face and trunk.
           const width = f('uSheetW', 0);
-          const cut = U.uMaskScale ? width : width.mul(mix(1, 0.46, attribute('aRest', 'vec4').w));
+          const chart = U.uMaskScale ? null : attribute('aRest', 'vec4');
+          const trunk = chart ? smoothstep(0.20, 0.29, abs(chart.x)).oneMinus().mul(smoothstep(1.02, 1.18, chart.y)) : null;
+          const cut = chart ? width.mul(mix(0.97, 0.46, trunk)) : width;
           const facing = abs(dot(normalize(n), V));
-          band = max(band, smoothstep(cut, cut.add(0.055), facing).oneMinus());
+          const grazing = smoothstep(cut, cut.add(0.045), facing).oneMinus();
+          const shoulder = chart ? smoothstep(1.53, 1.69, chart.y).mul(smoothstep(0.34, 0.41, abs(chart.x)).oneMinus()) : float(0);
+          band = max(band, grazing.mul(shoulder.mul(0.995).oneMinus()));
         }
       }
       else { const lo = bLo.add(bSide.mul(float(1).sub(moon)).mul(0.45)); band = smoothstep(lo, lo.add(bHi.sub(bLo)), edge).mul(top); } // (bandSide: the suits' rim wide on the lit side, tapering to points on the far one)
@@ -188,38 +202,34 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
       }
       if (U.uComb) {
         const lock = abs(fract(uv().x.mul(f('uComb', 12))).sub(0.5));
-        const thread = smoothstep(0.478, 0.497, lock).mul(smoothstep(0.22, 0.7, uv().y));
+        const thread = smoothstep(0.477, 0.497, lock).mul(smoothstep(0.16, 0.6, uv().y));
+        const sweep = uv().y.add(lock.mul(0.052));
+        const shine = smoothstep(0.58, 0.61, sweep).mul(smoothstep(0.69, 0.74, sweep).oneMinus());
+        col = col.add(vec3(0.035, 0.04, 0.052).mul(shine).mul(lit));
         col = col.add(vec3(0.17, 0.19, 0.22).mul(thread).mul(lit));
       }
       if (U.uGloveEdge) {
-        const finger = step(f('uGloveEdge', 0.087), positionGeometry.y.add(positionGeometry.x.mul(0.45)));
-        col = mix(col, vec3(0.43, 0.49, 0.55).mul(smoothstep(0.34, 0.92, nv).mul(mix(0.42, 1, smoothstep(-0.002, 0.012, positionGeometry.z.negate())))).mul(lit), finger);
+        const finger = step(f('uGloveEdge', 0.087), positionGeometry.y.add(positionGeometry.x.mul(0.42)));
+        col = mix(col, vec3(0.43, 0.49, 0.55).mul(smoothstep(0.18, 0.73, nv).mul(mix(0.38, 1, smoothstep(-0.015, 0.003, positionGeometry.z.negate())))).mul(lit), finger);
       }
       if (U.uClydeInk) {
         const face = !!U.uMaskScale, rest = face ? positionGeometry.mul(r('uMaskScale', 'vec3', vec3(1))) : attribute('aRest', 'vec4');
         const x = face ? atan(abs(rest.x), max(rest.z, 0.001)).mul(41) : abs(rest.x).mul(418);
         const y = float(face ? 151 : 1028).sub(rest.y.mul(418));
         const back = face ? float(0) : step(0, rest.z.negate()).mul(256);
-        const st = vec2(x.min(127).add(back), y.clamp(0, 511)).div(512);
+        const st = vec2(x.min(243).add(back), y.clamp(0, 1023)).div(vec2(512, 1024));
         const inkValue = texture(U.uClydeInk.value, st).r;
         const mask = face ? smoothstep(0, 0.037, rest.z).mul(step(y, 211))
-          : smoothstep(0.5, 0.95, rest.w).mul(step(191, y)).mul(step(y, 510)).mul(smoothstep(0.1, 0.65, abs(rest.z)));
+          : smoothstep(0.14, 0.33, abs(rest.z)).mul(step(191, y));
         let paint = inkValue.mul(inkValue).mul(1.15).mul(mask);
         if (!face) {
-          const p = attribute('aPar', 'vec4'), leg = step(3.5, p.x);
-          const across = abs(p.w).div(max(length(p.zw), 0.001)).mul(100);
-          const limbUV = vec2(across.add(144).add(leg.mul(256)), p.y.clamp(0, 1).mul(500)).div(512);
-          const accent = texture(U.uClydeInk.value, limbUV).r;
-          // Ignore interpolated part indices on the bridges joining limbs to the torso.
-          const limb = step(1.99, p.x).mul(step(p.x, 5.01)).mul(step(0, p.y)).mul(step(abs(fract(p.x.add(0.5)).sub(0.5)), 0.001));
-          paint = max(paint, accent.mul(accent).mul(limb));
-          // The folded underarm bridge has inward-facing triangles. A bright rim there
-          // cuts holes in the chest when the elbow comes down against the ribs.
-          const underarm = smoothstep(0.19, 0.216, abs(rest.x)).mul(smoothstep(0.306, 0.34, abs(rest.x)).oneMinus())
-            .mul(smoothstep(1.43, 1.53, rest.y)).mul(smoothstep(1.62, 1.69, rest.y).oneMinus());
-          col = col.mul(underarm.mul(0.97).oneMinus());
-          paint = paint.mul(underarm.mul(0.65).oneMinus());
-
+          // Taper the wrap at the biceps and traps where the planar marks would stretch around the side.
+          const arm = smoothstep(150, 164, x).mul(smoothstep(435, 458, y).oneMinus());
+          const neck = smoothstep(28, 39, x).mul(smoothstep(56, 71, x).oneMinus()).mul(smoothstep(232, 247, y).oneMinus());
+          paint = paint.mul(mix(1, smoothstep(0.47, 0.68, abs(rest.z)), max(arm, neck)));
+          const pit = smoothstep(86, 102, x).mul(smoothstep(116, 135, x).oneMinus())
+            .mul(smoothstep(277, 300, y)).mul(smoothstep(350, 388, y).oneMinus());
+          col = col.mul(pit.mul(0.99).oneMinus());
         }
         col = max(col, vec3(0.84, 0.92, 1).mul(paint).mul(lit));
         // A fine ink contour keeps adjacent white planes separate at the elbow and jaw.

@@ -112,17 +112,13 @@
     [0.230, 0.062, 0.080, 0.066, 0, 0, 0.42, 0.4, 0.85, 0.14],
   ];
 
-  // ── X: the body study. x6 (the director's own sheets, 2026-12-11: A-pose front, side, back): measured with
-  // dev/tools/clyde-sheet-fit.mjs + .py, the sheet's chin at our 1.946 m (3.16 mm a sheet pixel). Landmarks (m off the floor): the
-  // deltoids' tops 1.84, the shoulder joints 1.75 and 0.62 apart, the armpits 1.54, the crotch 1.04, the knees 0.70; the traps run
-  // from under the jaw (1.93) to the shoulder's point; the waist 0.39 across at 1.30, the hips 0.46; each thigh 0.23 across, the
-  // knee 0.15, the calf 0.20, the ankle 0.094; the chest 0.43 deep, the small of the back at 1.25.
-  // The wide-stance sheet keeps the waist near 39 cm, with fuller shoulders and forearms and a smaller head.
+  // Clyde X uses the four-view wide stance. The sheet's 813 px chin-to-ground span
+  // covers 1.946 m. Keep the 418 px/m scale in sync with the shader's suit chart.
   const CLYDE_X_BUILD = {
     hipW: 0.110,
     hipH: 1.160,
     torso: 0.640,
-    neck: 0.152,
+    neck: 0.182,
     headR: 0.118,
     ua: 0.390,
     fa: 0.290,
@@ -139,61 +135,103 @@
     [-0.2, 0.150, 0.135, 0.105, 0, 0.004, 0.42, 0.4, 0.85, 0.14],
     [-0.125, 0.215, 0.135, 0.118, 0, 0.006, 0.42, 0.4, 0.85, 0.14],
     [-0.047, 0.205, 0.162, 0.138, 0, 0.004, 0.42, 0.4, 0.85, 0.14],
-    [0.03, 0.198, 0.168, 0.125, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.14, 0.195, 0.176, 0.128, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.25, 0.192, 0.184, 0.157, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.375, 0.198, 0.185, 0.163, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.47, 0.226, 0.205, 0.170, 0, 0, 0.3, 0.14, 0.85, 0.1],
-    [0.5625, 0.262, 0.209, 0.185, 0.006, 0, 0.36, 0.15, 0.85, 0.1],
-    [0.656, 0.280, 0.200, 0.204, 0.014, 0, 0.5, 0.17, 0.85, 0.1],
-    [0.75, 0.285, 0.194, 0.215, 0.03, 0, 0.8, 0.18, 0.85, 0.1],
-    [0.844, 0.285, 0.175, 0.214, 0.036, 0, 1.15, 0.18, 0.85, 0.1],
-    [0.922, 0.285, 0.145, 0.198, 0.03, 0, 1.4, 0.18, 0.85, 0.1],
+    [0.03, 0.201, 0.162, 0.132, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.14, 0.190, 0.163, 0.160, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.25, 0.183, 0.168, 0.180, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.375, 0.190, 0.169, 0.183, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.47, 0.218, 0.183, 0.186, 0, 0, 0.3, 0.14, 0.85, 0.1],
+    [0.5625, 0.258, 0.184, 0.190, 0.010, 0, 0.43, 0.14, 0.5, 0.14],
+    [0.614, 0.279, 0.178, 0.201, 0.014, 0, 0.54, 0.18, 0.4, 0.14],
+    [0.665, 0.289, 0.171, 0.214, 0.036, 0, 0.80, 0.18, 0.64, 0.16],
+    [0.75, 0.292, 0.172, 0.228, 0.044, 0, 0.99, 0.22, 0.67, 0.16],
+    [0.844, 0.289, 0.167, 0.233, 0.037, 0, 1.15, 0.18, 0.85, 0.1],
+    [0.922, 0.285, 0.150, 0.226, 0.03, 0, 1.4, 0.18, 0.85, 0.1],
   ];
   // [m above the neck joint (1.80), ...]: the traps one slope from under the jaw to the shoulder's point, the neck's back a thick column
   const CLYDE_X_YOKE = [
-    [0, 0.285, 0.143, 0.186, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.03, 0.300, 0.115, 0.168, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.05, 0.312, 0.099, 0.159, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.075, 0.268, 0.093, 0.145, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.1, 0.215, 0.087, 0.131, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0, 0.285, 0.143, 0.213, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.03, 0.300, 0.115, 0.198, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.05, 0.312, 0.099, 0.187, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.075, 0.268, 0.093, 0.165, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.1, 0.215, 0.087, 0.146, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.12, 0.170, 0.085, 0.100, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.14, 0.118, 0.090, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.165, 0.090, 0.090, 0.078, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.2, 0.088, 0.090, 0.068, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.24, 0.086, 0.090, 0.064, 0, 0, 0.42, 0.4, 0.85, 0.14],
   ];
-  const CLYDE_X_SHEET_W = 0.515;
+  const CLYDE_X_SHEET_W = 0.61;
+  function sheetStance(q) {
+    q.hy = -0.01; q.hx = 0; q.roll = 0; q.pR = 0; q.cLean = 0;
+    q.fRx = 0.214; q.fLx = -0.214; q.fRz = -0.07; q.fLz = -0.07; q.fRa = 0.385; q.fLa = -0.385;
+    q.rR = 0.366; q.rL = 0.366; q.aR = 1.445; q.aL = -1.445; q.yR = -0.725; q.yL = -0.725; q.eR = 0.045; q.eL = -0.045;
+    q.lean = 0.002;
+    return q;
+  }
+
+  // Unwrap the suit once in the sheet's stance. Bind-pose coordinates alone stop
+  // at the shoulder bridge and pull the pectoral border apart as the arms lower.
+  function clydeSheetChart(skin, build) {
+    const pose = sheetStance(basePose());
+    const J = solveRig({ x: 0, y: 0, z: 0, yaw: 0, build, anim: { pose }, scale: 1 }, newJoints());
+    const right = new V3(), up = new V3(), c = new V3(), t = new V3(), x = new V3(), z = new V3();
+    const length = pelvisFrame(J, right, up);
+    const frame = torsoFramer(J, right, up, length, c, t, x, z);
+    const chains = {};
+    for (const side of ['R', 'L']) {
+      chains['arm' + side] = new Chain().set([J['sh' + side], J['el' + side], J['ha' + side]], 0.05);
+      chains['leg' + side] = new Chain().set([J['hp' + side], J['kn' + side], J['ft' + side]], 0.07);
+    }
+    skin.torso(frame, c, t, x, z);
+    skin.limbs(chains, frame, c, t, x, z, right, up);
+    const neck = new Chain().set([J.neck.clone().addScaledVector(J.torsoUp, -0.04), J.head.clone().addScaledVector(J.torsoUp, -0.064)]);
+    skin.neck(neck, J.faceF, x, z);
+    skin.apply(1, 0);
+    // The sign of the depth normal selects the front or back half of the texture.
+    const chart = new Float32Array(skin.b.n * 4);
+    for (let i = 0; i < skin.b.n; i++) {
+      chart[4 * i] = skin.pos[3 * i];
+      chart[4 * i + 1] = skin.pos[3 * i + 1];
+      chart[4 * i + 2] = skin.nor[3 * i + 2];
+      chart[4 * i + 3] = skin.pos[3 * i + 2];
+    }
+    skin.geo.setAttribute('aRest', new THREE.BufferAttribute(chart, 4));
+  }
+
   // Vector lines in the turnaround's pixel units, mirrored about the sternum and spine.
-  // The suit samples the bind pose, so a flexing chest carries its marks with it.
+  // The suit samples the chart above so a flexing chest carries its marks with it.
   let clydeInk;
   function clydeSheetInk() {
     if (clydeInk) return clydeInk;
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1536;
+    canvas.width = 1024; canvas.height = 2048;
     const c = canvas.getContext('2d');
-    c.scale(3, 3);
-    c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512);
+    c.scale(2, 2);
+    c.fillStyle = '#000'; c.fillRect(0, 0, 512, 1024);
     const fill = (d, col) => { c.fillStyle = col; c.fill(new Path2D(d)); };
     const wire = (d, w = 1.4) => { c.lineWidth = w; c.strokeStyle = '#fff'; c.stroke(new Path2D(d)); };
     const ring = (x, y, r, w) => {
       c.beginPath(); c.arc(x, y, r, 0, TAU);
       c.lineWidth = w; c.strokeStyle = '#fff'; c.stroke();
     };
-    const silver = '#929292', shadow = '#252525', steel = '#393939';
+    const silver = '#a5a5a5', shadow = '#252525', steel = '#393939';
     // Front. Leave the centre of each pectoral black and taper both ends of its lower plane.
     fill('M7 278 Q15 265 32 265 L98 261 L35 269 Q18 271 7 278', steel);
-    fill('M10 353 L70 356 Q94 341 101 311 L105 327 Q97 351 75 369 Z', silver);
+    fill('M15 354 L76 357 Q102 345 116 308 L120 326 Q107 353 80 368 Z', silver);
     fill('M0 281 L1.6 334 L0 344 Z M8 386 Q37 386 58 410 Q77 411 91 376 Q83 411 57 414 Q32 390 8 386', shadow);
     fill('M0 394 L1.4 423 L0 443 Z M55 429 Q50 467 33 508 Q45 479 47 445 Z', shadow);
-    fill('M109 352 Q95 394 71 413 L84 410 L64 423 L72 421 L67 490 L47 507 L71 499 L78 486 L81 426 L103 382 Z', silver);
+    fill('M109 352 Q99 394 72 413 L85 409 L64 423 L72 422 L67 490 L47 512 L71 499 L81 486 L84 432 L108 388 Z', silver);
     wire('M18 194 L18 224 L11 233 L11 250 L23 265 M72 230 L62 246 L68 251 L64 262 M51 266 L54 291');
     ring(54, 294, 2.55, 1.4);
-    fill('M37 213 L43 218 Q86 230 114 252 L95 255 L85 250 L93 247 L48 226 Z', silver);
+    fill('M39 214 L104 230 L135 253 L92 260 L98 256 L43 228 Z', silver);
     // Mask, sampled separately above the neckline.
     wire('M9 102 L17 118 L23 120 L23 133 M39 157 L27 171 L21 187 M56 131 L46 131 L35 127 M56 136 L47 136 L37 132', 1.15);
     ring(23, 135, 1.65, 1); ring(20, 189, 1.6, 1);
-    fill('M46 147 L34 165 L45 159 L42 165 L31 172 L29 179 L41 173 L18 206 L5 209 L19 209 L48 180 L53 146 Z', silver);
+    fill('M46 148 L34 165 L47 159 L45 164 L32 171 L31 175 L47 170 L19 206 L5 209 L19 209 L49 181 L53 146 Z', silver);
+    fill('M178 340 L185 354 L188 447 L169 424 L156 445 L173 408 L175 388 L169 356 L174 367 Z', silver);
+    fill('M108 347 Q113 422 137 455 L122 416 L119 380 Z M24 662 L33 625 L34 683 L27 707 Z', silver);
+    fill('M95 706 L82 737 L90 764 L84 748 L79 770 L74 741 Z M59 832 L63 856 L53 883 Z', silver);
+    fill('M58 743 L70 771 L61 766 Z M0 576 Q20 580 34 549 Q24 579 0 581 Z M132 343 L156 365 L142 358 Z', steel);
     // Back. The spine trace ends in a hollow lumbar contact.
     c.translate(256, 0);
     wire('M0 192 L0 478', 2.5);
@@ -202,20 +240,15 @@
     fill('M99 324 Q95 376 54 441 L66 433 L69 486 L58 505 L77 497 L78 426 L108 355 Z', silver);
     fill('M62 352 L33 392 L55 368 Z M13 410 L41 439 L24 426 Z', shadow);
     fill('M37 216 Q75 226 109 250 L92 252 L83 245 L90 245 L51 226 Z', silver);
-    // Limbs use their own longitudinal coordinates, with the rim tapering into the joints.
-    c.setTransform(3, 0, 0, 3, 0, 0);
-    c.translate(144, 0);
-    fill('M97 48 L85 94 L60 122 L78 114 L84 150 L64 197 L87 170 L80 203 L94 180 L93 116 L98 90 Z', silver);
-    fill('M89 183 L74 217 L81 212 L66 276 L82 250 L92 302 L86 228 Z', silver);
-    fill('M52 8 Q81 69 20 111 Q76 92 77 57 Z M37 279 L65 309 L59 296 Z', steel);
-    c.translate(256, 0);
-    fill('M88 58 L80 148 L59 130 L74 171 L76 197 L58 221 L80 210 L90 256 L85 199 L87 167 Z M82 260 L66 295 L83 286 L92 349 Z', silver);
-    fill('M28 199 L49 222 L32 215 Z M36 145 L57 160 L51 159 Z M55 296 L72 278 L60 303 Z', steel);
+    fill('M0 567 Q37 586 63 573 Q44 588 0 575 Z M129 384 L148 406 L142 385 Z M40 720 L46 756 L38 750 Z', steel);
+    fill('M170 333 L184 360 L181 409 Q179 383 159 381 L175 377 Z M118 386 L113 433 L120 415 L133 398 Z', silver);
+    fill('M138 421 L145 457 L163 458 L157 470 L144 466 Z M161 351 Q146 366 138 384 Q139 366 161 351', shadow);
+    fill('M18 589 L27 637 L13 615 Z M70 717 L76 742 L71 762 Z', shadow);
     clydeInk = new THREE.CanvasTexture(canvas);
     clydeInk.flipY = false;
     return clydeInk;
   }
-  const CLYDE_X_HEAD_FWD = 0.059; // (his skull from 4 cm behind the spine's line to the face 18 cm ahead of it)
+  const CLYDE_X_HEAD_FWD = 0.044;
 
   // Bold, wide, 100% symmetric Year 7755 Cyber-Architect PCB chest & spine bus (cleanly framed on broad front pecs & back lats!)
   const CLYDE_C_TRACES = [
@@ -299,13 +332,13 @@
     upperArm: {
       span: 390,
       rows: [
-        [0.00, 220, 105, 105, 2.12],
-        [0.05, 224, 108, 108, 2.14],
-        [0.12, 231, 116, 113, 2.16],
-        [0.25, 217, 105, 103, 2.16],
-        [0.38, 181, 90, 90, 2.16],
-        [0.55, 197, 108, 99, 2.16],
-        [0.72, 177, 94, 90, 2.16],
+        [0.00, 232, 118, 117, 2.12],
+        [0.05, 231, 122, 122, 2.14],
+        [0.12, 233, 125, 121, 2.16],
+        [0.25, 207, 108, 108, 2.16],
+        [0.34, 175, 93, 89, 2.16],
+        [0.48, 184, 106, 98, 2.16],
+        [0.72, 169, 94, 90, 2.16],
         [0.88, 153, 85, 82, 2.16],
         [1.00, 155, 82, 82, 2.18],
       ],
@@ -315,11 +348,11 @@
       rows: [
         [0.00, 173, 84, 84, 2.18],
         [0.12, 195, 92, 88, 2.22],
-        [0.30, 189, 88, 84, 2.24],
-        [0.50, 158, 74, 71, 2.24],
-        [0.70, 124, 59, 57, 2.22],
-        [0.90, 102, 48, 48, 2.22],
-        [1.00, 89, 42, 42, 2.20],
+        [0.30, 183, 88, 84, 2.24],
+        [0.50, 149, 74, 71, 2.24],
+        [0.70, 113, 59, 57, 2.22],
+        [0.90, 95, 44, 44, 2.22],
+        [1.00, 78, 38, 38, 2.20],
       ],
     },
     thigh: {
@@ -327,28 +360,28 @@
       rows: [
         [0.00, 212, 140, 128, 2.12],
         [0.20, 225, 150, 130, 2.14],
-        [0.40, 225, 150, 124, 2.16],
-        [0.52, 208, 140, 118, 2.16],
+        [0.40, 218, 150, 124, 2.16],
+        [0.52, 201, 140, 118, 2.16],
         [0.64, 190, 128, 112, 2.18],
-        [0.76, 176, 100, 102, 2.18],
-        [0.88, 160, 78, 96, 2.20],
-        [1.00, 149, 58, 92, 2.22],
+        [0.76, 169, 100, 102, 2.18],
+        [0.88, 148, 78, 96, 2.20],
+        [1.00, 138, 70, 106, 2.22],
       ],
     },
     shin: {
       span: 694,
       rows: [
-        [0.00, 149, 58, 92, 2.22],
-        [0.07, 152, 60, 100, 2.20],
-        [0.14, 170, 40, 122, 2.18],
-        [0.21, 193, 40, 137, 2.18],
-        [0.29, 202, 42, 144, 2.18],
-        [0.36, 187, 44, 135, 2.20],
-        [0.43, 161, 42, 119, 2.22],
-        [0.50, 135, 40, 97, 2.24],
-        [0.57, 115, 42, 84, 2.24],
-        [0.64, 102, 44, 78, 2.24],
-        [0.71, 94, 48, 72, 2.24],
+        [0.00, 138, 70, 106, 2.22],
+        [0.07, 147, 66, 118, 2.20],
+        [0.14, 166, 52, 136, 2.18],
+        [0.21, 187, 51, 152, 2.18],
+        [0.29, 188, 54, 160, 2.18],
+        [0.36, 163, 52, 145, 2.20],
+        [0.43, 135, 51, 131, 2.22],
+        [0.50, 115, 54, 106, 2.24],
+        [0.57, 100, 54, 91, 2.24],
+        [0.64, 94, 51, 78, 2.24],
+        [0.71, 88, 53, 72, 2.24],
         [0.80, 96, 54, 70, 2.22],
         [1.00, 96, 58, 66, 2.22],
       ],
@@ -425,12 +458,12 @@
       w, worldPts, up, flowK, flow: true, flame: 2.4, flat: 0.39, blade: true, seg: 18, sides: 10,
     });
     return [
-      lock(0.205, [[0.38, 0.71, 0.57], [0.88, 0.57, 0.67], [1.06, 0.04, 0.78],
-        [1.13, -0.59, 0.87], [1.04, -1.16, 0.91], [0.74, -1.67, 0.80]], [0.45, 0, 1], 0.09),
-      lock(0.29, [[0, 0.81, -0.7], [-0.16, 0.59, -1.02], [-0.32, 0.18, -1.22], [-0.46, -0.64, -1.62]], [0.7, 0.5, -1], 0.12),
-      lock(0.25, [[0, 0.81, -0.7], [0.16, 0.51, -1.06], [0.29, 0.18, -1.16], [0.35, -0.53, -1.49]], [0.7, 0.5, -1], 0.11),
-      lock(0.12, [[0, 0.85, -0.7], [-0.05, 0.67, -1.15], [-0.24, 0.21, -1.66]], [0, 1, -0.4], 0.1),
-      lock(0.12, [[0.26, 1.02, -0.9], [0.55, 1.56, -0.94], [0.42, 1.91, -0.96]], [0, 0, 1], 0.02),
+      lock(0.304, [[0.34, 0.65, 0.63], [0.83, 0.61, 0.83], [1.04, 0.04, 1.01],
+        [1.14, -0.59, 1.12], [1.08, -1.22, 1.09], [0.66, -2.01, 0.79]], [0.45, 0, 1], 0.09),
+      lock(0.255, [[0, 0.81, -0.81], [-0.19, 0.6, -1.24], [-0.32, 0.23, -1.56], [-0.42, -0.52, -1.65]], [1, 0.05, -0.46], 0.12),
+      lock(0.22, [[0, 0.81, -0.81], [0.16, 0.51, -1.13], [0.29, 0.18, -1.32], [0.35, -0.22, -1.36]], [-1, 0.05, -0.46], 0.11),
+      lock(0.17, [[0, 0.85, -0.83], [-0.05, 0.67, -1.31], [-0.24, 0.3, -1.87]], [1, 0, 0], 0.1),
+      lock(0.175, [[0.28, 1.12, -1.13], [0.66, 1.52, -1.05], [0.38, 2.04, -0.89]], [0, 0, 1], 0.02),
     ];
   }
 
@@ -600,6 +633,11 @@
       r[0] < 0.86 ? lerp(2.08, 2.20, sstep(0.0, 0.65, r[0])) : lerp(2.14, 2.02, sstep(0.86, 1.15, r[0])),
     ]);
     torsoRows.sheetFeatures = [];
+    if (X) {
+      // Keep the shoulder bridge close to the side seam when the arms come to rest.
+      torsoRows.bindArms = [48, 82];
+      torsoRows.sheetDensity = [36, 32];
+    }
 
     const neckXZ = (() => {
       const L = b.neck + b.headR - 0.064, o2 = [0, 0];
@@ -766,9 +804,10 @@
     capMat.uniforms.uSheen.value = 0.042;
     capMat.uniforms.uFireDir = { value: new V3() };
 
-    const hairline = this.cX ? (ph) => CLYDE_C_CAP(ph)
-      - 0.09 * Math.exp(-ph * ph / 0.65)
-      - 0.23 * Math.exp(-((Math.abs(ph) - 2.45) ** 2) / 0.21) : CLYDE_C_CAP;
+    const hairline = this.cX ? (ph) => {
+      const a = Math.abs(wrapAngle(ph));
+      return 0.41 + 0.19 * sstep(0, 0.8, a) - 0.38 * sstep(0.82, 1.52, a) - 0.85 * sstep(1.6, 3.14, a);
+    } : CLYDE_C_CAP;
     this.hairM = mesh(hairGeometry(b.headR, hairline, CLYDE_C_COMB, this.skullFn, false, [216, 40, 0.64]), capMat);
     const hairDefs = this.cX ? clydeSheetLocks() : buildClydeTankHair(this.skullFn, b.headR);
     this.hairC = clumpHair(b.headR, hairDefs, this.skullFn);
@@ -794,31 +833,39 @@
     }
 
     // Sleek metallic brushed-silver/gunmetal upper-occiput ponytail clasp ring + snug hair knot
-    this.hairStyle = { tie: this.cX ? [0.70, 0.88] : [0.84, 0.44] };
+    this.hairStyle = { tie: this.cX ? [0.82, 0.87] : [0.84, 0.44] };
     const knot = this.tieM = new THREE.Group();
     const claspMat = T('#6b7892', { gloss: 0.78, rimK: 1.48, keep: 0.54 });
     claspMat.uniforms.uFireDir = { value: new V3() };
     const claspTrim = T('#1e232e', { gloss: 0.38, rimK: 1.20, keep: 0.26 });
     claspTrim.uniforms.uFireDir = { value: new V3() };
-    const ax = new V3(0, 0.40, -0.92).normalize();
+    const ax = this.cX ? new V3(0, 0.79, -0.61).normalize() : new V3(0, 0.40, -0.92).normalize();
+    if (this.cX) {
+      claspMat.uniforms.uAlbedo.value.set('#c3c6cb');
+      claspMat.uniforms.uKeep.value = 1;
+    }
     const qTie = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), ax);
     for (const [R0c, tr, off, mat] of [[0.030, 0.0056, -0.004, claspTrim], [0.031, 0.0082, 0.007, claspMat], [0.028, 0.0054, 0.017, claspTrim]]) {
       const tm = new THREE.Mesh(new THREE.TorusGeometry(R0c, tr, 14, 28), mat);
-      tm.frustumCulled = false; tm.quaternion.copy(qTie); tm.position.copy(ax).multiplyScalar(off); knot.add(tm);
+      tm.frustumCulled = false; tm.quaternion.copy(qTie); tm.position.copy(ax).multiplyScalar(off);
+      if (this.cX) tm.scale.set(1.25, 1.25, 1);
+      knot.add(tm);
     }
     const neckH = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.028, 0.034, 16), hairMat);
     neckH.frustumCulled = false; neckH.quaternion.setFromUnitVectors(new V3(0, 1, 0), ax); neckH.position.copy(ax).multiplyScalar(0.006); knot.add(neckH);
 
     {
-      const BN = this.cX ? { at: [0, 1.29, -0.89], r: [0.52, 0.46, 0.51], axis: [0, 0.78, 0.63] } : CLYDE_C_BUN;
+      const BN = this.cX ? { at: [0, 1.405, -1.19], r: [0.56, 0.415, 0.55], axis: [0, 0.78, 0.63] } : CLYDE_C_BUN;
       const hu = b.headR * this.headS[1], g = new THREE.SphereGeometry(1, 44, 28), p = g.attributes.position, ta = this.hairStyle.tie;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), y = p.getY(i), z = p.getZ(i), lon = Math.atan2(z, x), eq = Math.sqrt(Math.max(0, 1 - y * y));
-        const ridge = Math.pow(Math.abs(Math.sin(7.0 * lon + 1.2 * y)), 0.6), r = 1 - 0.06 * (1 - ridge) * Math.pow(eq, 0.7);
+        const ridge = Math.pow(Math.abs(Math.sin(7.0 * lon + 1.2 * y)), 0.6), r = 1 - (this.cX ? 0.095 : 0.06) * (1 - ridge) * Math.pow(eq, 0.7);
         p.setXYZ(i, x * r * BN.r[2] * hu, y * BN.r[1] * hu, z * r * BN.r[0] * hu);
       }
       g.computeVertexNormals();
-      const bun = new THREE.Mesh(g, hairMat);
+      const wrap = this.cX ? T('#292b38', { rimK: 0.28, keep: 0.85 }) : hairMat;
+      if (this.cX) wrap.uniforms.uComb = { value: 8 };
+      const bun = new THREE.Mesh(g, wrap);
       const ay = new V3(BN.axis[0], BN.axis[1], BN.axis[2]).normalize(), axx = new V3(0, ay.z, -ay.y), az = new V3().crossVectors(axx, ay);
       bun.frustumCulled = false; bun.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(axx, ay, az));
       bun.position.set(0, (BN.at[1] - 0.02 - ta[1]) * hu, (BN.at[2] / 0.99 + ta[0]) * b.headR * this.headS[2]);
@@ -1043,6 +1090,7 @@
     this.limbR = { armR: armRad[0], armL: armRad[1], legR: legRad(-1), legL: legRad(1) };
 
     this.skin = new Skin(suitBind(who, b, this.look, { torsoRows, vTop, vSkin, armRad, legRad, u0A, u1A, v0T, neckXZ, legU1, neckTaper: 0 }), suit);
+    if (this.cX) clydeSheetChart(this.skin, b);
     this.dress.add(this.skin.mesh);
     P.push({ k: 'skin' });
     this.neck.mesh.visible = false;
@@ -1050,11 +1098,14 @@
 
     // Use the rounded instep and lifted arch of the suit foot, scaled to the sheet's 33 cm profile.
     const foot = this.cX ? T('#0b0c10', { rimK: 0.55 }) : suit;
-    if (this.cX) sheetWhiteMaterial(foot);
+    if (this.cX) {
+      sheetWhiteMaterial(foot);
+      foot.uniforms.uFootBand = { value: 0.29 };
+    }
     for (const side of ['R', 'L']) {
       if (this.cX) {
         const g = sockFootGeometry(side === 'R' ? 1 : -1, 1.38);
-        g.scale(1.17, 1.36, 1);
+        g.scale(1.15, 1.42, 0.98);
         P.push({ k: 'boot', side, m: mesh(g, foot) });
       } else P.push(this.clydeTankBoot(side, mesh, T));
     }
@@ -1065,17 +1116,43 @@
     for (let i = 0; i < 2; i++) {
       this.hands[i].geometry.dispose();
       this.hands[i].geometry = handGeo.clone();
-      this.hands[i].material = suit;
+      this.hands[i].material = this.cX ? this.mSkin : suit;
       this.thumbs[i].geometry.dispose();
       this.thumbs[i].geometry = thumbGeo.clone();
-      this.thumbs[i].material = suit;
+      this.thumbs[i].material = this.cX ? this.mSkin : suit;
     }
     // (d35: the paddles read as flippers; his free hands are the figure's real ones again (HAND_SHAPES, fingers, a fist when he
     // closes them), in the suit; the paddles stay as the mitt under a gun's grip)
     HAND_SHAPES.make();
     const glove = this.cX ? T('#11131a', { gloss: 0, rimK: 0.18, keep: 0.5 }) : suit;
-    if (this.cX) glove.uniforms.uGloveEdge = { value: 0.081 };
+    if (this.cX) glove.uniforms.uGloveEdge = { value: 0.095 };
     this.openHands = [mesh(HAND_SHAPES.base.clone(), glove), mesh(HAND_SHAPES.base.clone(), glove)];
+    if (this.cX) {
+      const relaxed = openHandGeometry(0, true);
+      for (const hand of this.openHands) {
+        const geometry = hand.geometry;
+        geometry.userData.relaxedHand = relaxed.attributes.position.array;
+        // The finger lofts run from wrist to fingertips. Turn their inward winding
+        // out so the near side of each finger covers the far side of the ink shell.
+        const index = geometry.index.array;
+        for (let j = 0; j < index.length; j += 3) {
+          const swap = index[j];
+          index[j] = index[j + 1]; index[j + 1] = swap;
+        }
+      }
+      relaxed.dispose();
+      // Share the animated buffers. A thin reverse shell keeps the outside of the
+      // silver panels inked against bright scenery without tracing every fold.
+      const contour = T('#06060a', { side: THREE.BackSide, rimK: 0 });
+      contour.uniforms.uInkHull = { value: 0.005 };
+      const fingerInk = T('#06060a', { side: THREE.BackSide, rimK: 0 });
+      fingerInk.uniforms.uInkHull = { value: 0.0016 };
+      for (const part of [this.skin.mesh, this.headM, ...this.openHands, ...P.filter((p) => p.k === 'boot').map((p) => p.m)]) {
+        const outline = new THREE.Mesh(part.geometry, this.openHands.includes(part) ? fingerInk : contour);
+        outline.frustumCulled = false;
+        part.add(outline);
+      }
+    }
     this.handC = [0.4, 0.4];
     this.handDrawn = [null, null];
   };
@@ -1777,12 +1854,8 @@
           q.aR = 1.36; q.aL = -1.39;
           q.eR = -0.6; q.eL = 0.55;
           // Wide-stance sheet. The sheet-fit tool captures this pose directly.
-          if (Player.fig.cX) {
-            q.hy = -0.01; q.hx = 0; q.roll = 0; q.pR = 0; q.cLean = 0;
-            q.fRx = 0.198; q.fLx = -0.198; q.fRz = -0.07; q.fLz = -0.07; q.fRa = 0.46; q.fLa = -0.46;
-            q.rR = 0.343; q.rL = 0.343; q.aR = 1.48; q.aL = -1.48; q.yR = -0.725; q.yL = -0.725; q.eR = -0.8; q.eL = 0.8;
-          }
-          const hp = Player.fig.cX ? 0.19 : 0.7;
+          if (Player.fig.cX) sheetStance(q);
+          const hp = Player.fig.cX ? 0 : 0.7;
           Player.handPose = [hp, hp];
           Player.anim.plant = null;
           if (Player.embodied) Player.embodied.active = false;
@@ -1811,7 +1884,7 @@
       if (this.cX) for (const m of [this.mSuit, this.mHead]) {
         if (!m?.uniforms) continue;
         m.uniforms.uSheetW = { value: m === this.mHead ? 0.155 : CLYDE_X_SHEET_W };
-        m._rimK = 0.56;
+        m._rimK = 0.70;
         m.uniforms.uRimI.value = m._rimK;
         if (m.made) m.made = false;
         m.needsUpdate = true;
@@ -1830,10 +1903,10 @@
       (this._cHS || (this._cHS = new V3())).copy(this.headM.position);
     }
     if (this.mSuit?.uniforms?.uTI) this.mSuit.uniforms.uTI.value = Settings.get('bodyMarks');
-    // Roll the palms inward from the rig orientation, mirrored across the chest.
-    if (this.cX && this.openHands) for (const oh of this.openHands) if (oh.visible) {
-      oh.scale.multiplyScalar(1.17);
-      oh.rotateY(Math.sign(oh.scale.x) * 0.60);
+    // Only roll palms freshly placed by the rig. Skipped frames retain the last scale.
+    if (this.cX && this.openHands) for (const oh of this.openHands) if (oh.visible && oh.scale.y === s) {
+      oh.scale.set(oh.scale.x * 1.28, 1.16 * s, 1.33 * s);
+      oh.rotateY(Math.sign(oh.scale.x) * 0.73);
     }
     if (this.con?.ui) {
       const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk);
