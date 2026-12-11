@@ -1838,9 +1838,21 @@ registerProcessor('cs-tp', CsTp);`;
   function enemyApex({ pan = 0, heavy = false } = {}) { // the parry bench's apex (enemies.js BENCH): the weight set at the top, a boot settling on the floor and the grip tightening; low and short, no air
     if (!ok()) return;
     const t = now(); const d = out('world', pan);
-    tone({ type: 'sine', f: heavy ? 82 : 110, f2: heavy ? 52 : 70, t, a: 0.004, d: heavy ? 0.16 : 0.1, gain: heavy ? 0.3 : 0.2, dest: d });
-    noise({ buf: brown, t, a: 0.002, d: 0.05, gain: heavy ? 0.22 : 0.14, dest: d, filter: 'lowpass', f: 480 });
-    noise({ t: t + 0.02, a: 0.001, d: 0.018, gain: 0.05, dest: d, filter: 'bandpass', f: 2400, q: 4 }); // (the leather of the grip)
+    tone({ type: 'sine', f: heavy ? 82 : 110, f2: heavy ? 52 : 70, t, a: 0.004, d: heavy ? 0.16 : 0.1, gain: heavy ? 0.55 : 0.4, dest: d });
+    tone({ type: 'triangle', f: heavy ? 230 : 280, f2: heavy ? 150 : 190, t, a: 0.002, d: 0.08, gain: heavy ? 0.32 : 0.26, dest: d }); // (pass 2: a body in the low mids, so it carries over her run's hum)
+    noise({ buf: brown, t, a: 0.002, d: 0.05, gain: heavy ? 0.3 : 0.2, dest: d, filter: 'lowpass', f: 600 });
+    noise({ t: t + 0.02, a: 0.001, d: 0.018, gain: 0.08, dest: d, filter: 'bandpass', f: 2400, q: 4 }); // (the leather of the grip)
+    ring({ f: heavy ? 1900 : 2300, t: t + 0.025, gain: heavy ? 0.1 : 0.08, d: 0.09, dest: d, verbAmt: 0.15, partials: [1, 2.32, 3.87] }); // (the guard's tick: a short point of steel to hear it by)
+  }
+  // The parry bench's blow coming (enemies.js runAttack, ~117 ms before contact): the edge, not the air. A steel bite: a hard attack, a
+  // short metallic ring falling a little into the contact, a tick at the front and the body's weight under it; almost no noise band
+  function enemyBite({ pan = 0, heavy = false } = {}) {
+    if (!ok()) return;
+    const t = now(); const d = out('world', pan);
+    crack({ t, gain: heavy ? 0.32 : 0.26, dest: d, f: 6500, d: 0.01 });
+    steelRing(t + 0.002, heavy ? 1450 : 1850, heavy ? 0.16 : 0.13, d, heavy ? 0.16 : 0.12);
+    tone({ type: 'square', f: heavy ? 920 : 1150, f2: heavy ? 700 : 880, t, a: 0.001, d: 0.06, gain: 0.035, dest: d });
+    sub({ f: heavy ? 130 : 160, f2: heavy ? 55 : 70, t, d: heavy ? 0.12 : 0.08, gain: heavy ? 0.4 : 0.26, dest: d });
   }
   function gunshot({ pan = 0 }) {
     if (!ok()) return;
@@ -3837,7 +3849,7 @@ registerProcessor('cs-tp', CsTp);`;
     init, _cutting, _sweep, LIFE, deepPrepare, deepCut, get deepCuts() { return { ...deepCutN }; }, set _deepOffline(v) { deepOff = !!v; deepVoices.clear(); deepLastT.clear(); }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, _bakeSlices: () => bakeLog.slice(), prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, setAmbienceLevel, get Ambience() { return Ambience; }, taiko, restoreMix, guard, get restores() { return restores; }, get toCut() { return toCut.filter((e) => e[2] === ctx).length; }, get cuts() { return cutN; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, bladeAir, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
-    hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), enemyApex, gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
+    hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), enemyApex, enemyBite, gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, heelScrape, brakeBite, pivotPlant, pivotLaunch, coilStrain, coilFull, coilRelease, airSnap, jumpPush, driveKick, diveSwell, slam, jet, chirp, flange, explode, diveDrone,

@@ -95,8 +95,10 @@ const CROSS = { wind: A.R_WIND_S, hits: [0, 1, 2, 3, 4].map((i) => ({ t: 0.66 + 
 // at the apex and the swing's sound 120 ms before contact (runAttack); never begun while off camera (think)
 const benchDuel = () => benchParry() && Game.mode === 'playground' && Game.pgStation === 9;
 const BENCH = (() => {
-  const OVH_APEX = PD({ hy: -0.02, lean: -22, yaw: -12, hdP: -10, rR: 0.12, aR: 0, yR: 0.62, bY: 180, bP: 62, rL: 0.12, aL: 0, yL: 0.58, grip: 1, fRx: 0.16, fRz: -0.32, fLx: -0.16, fLz: 0.36 });
-  const OVH_SINK = PD({ hy: -0.07, lean: -19, hdP: -6 }, OVH_APEX);
+  // (pass 2: coiled wide over the right shoulder, the body turned away and the head kept on her, the blade laid back off the vertical: a
+  // shape against the sky, not a thin upright line on the background's own verticals)
+  const OVH_APEX = PD({ hy: -0.08, lean: -14, yaw: -38, cYaw: -24, hdY: 34, hdP: -6, rR: 0.3, aR: 62, yR: 0.42, bY: 150, bP: 10, bR: 40, rL: 0.26, aL: 36, yL: 0.36, grip: 1, fRx: 0.16, fRz: -0.32, fLx: -0.16, fLz: 0.36 });
+  const OVH_SINK = PD({ hy: -0.14, lean: -11, hdP: -3 }, OVH_APEX);
   const X1_APEX = PD({ hy: -0.12, lean: -6, yaw: -62, cYaw: -38, hdY: 46, rR: 0.44, aR: 132, yR: 0.06, bY: 175, bP: 18, bR: 80, rL: 0.3, aL: 60, yL: -0.3, grip: 0.8, fRx: 0.2, fRz: -0.28, fLx: -0.2, fLz: 0.32 });
   const X1_SINK = PD({ hy: -0.16, lean: -4, yaw: -64 }, X1_APEX);
   const X2_APEX = PD({ hy: -0.06, lean: -16, yaw: 8, cYaw: 10, hdP: -8, rR: 0.12, aR: 0, yR: 0.52, bY: 180, bP: 52, rL: 0.12, aL: 0, yL: 0.48, grip: 1 }, A.R_WIND_H);
@@ -438,7 +440,7 @@ class Enemy {
       const H = def.hits;
       while (at.ap < H.length && (H[at.ap].ap === undefined || at.t >= H[at.ap].ap)) { if (H[at.ap].ap !== undefined) Sound.enemyApex({ pan: this.pan, heavy: H[at.ap].weight === 'heavy' }); at.ap++; }
       while (at.lg < H.length && at.t >= H[at.lg].t - H[at.lg].rel) { const h = H[at.lg]; this.vx = Math.sin(this.yaw) * h.lunge; this.vz = Math.cos(this.yaw) * h.lunge; at.lg++; }
-      while (at.sw < H.length && at.t >= H[at.sw].t - 0.12) { Sound.enemySwing({ pan: this.pan, heavy: H[at.sw].weight === 'heavy' }); at.sw++; }
+      while (at.sw < H.length && at.t >= H[at.sw].t - 0.12) { Sound.enemyBite({ pan: this.pan, heavy: H[at.sw].weight === 'heavy' }); at.sw++; } // (steel, not air: audio.js enemyBite)
     }
     while (at.next < def.hits.length && at.t >= def.hits[at.next].t) {
       const h = def.hits[at.next];

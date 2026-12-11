@@ -257,6 +257,7 @@ const R = {
 };
 
 // ─── Camera rig: third-person orbit with trauma shake, punch and kicks ───────
+const BENCH_CAM_LAT = 0.9; // (the parry bench: metres the frame slides off her shoulder while a foe is within 16 m, render.js Cam.update)
 const Cam = {
   yaw: Math.PI, pitch: 0.2, dist: 4.2, distTarget: 4.2, fovSpeed: 0, shoulder: 0.55,
   pos: new V3(0, 3, 8), look: new V3(), lookTarget: new V3(),
@@ -325,7 +326,12 @@ const Cam = {
     this.aimK = damp(this.aimK || 0, P.aiming || (HC && HC.aim) ? 1 : 0, 9, dt);
     if (HP) this.pitch = clamp(this.pitch, HP[0], HP[1]);
     else if (!P.aiming && this.aimK < 0.98) this.pitch = clamp(this.pitch, lerp(-0.85, -1.4, this.aimK), lerp(0.95, 1.15, this.aimK)); // the range closes back smoothly
+    // (the parry bench: with a foe within 16 m and no lock, the camera itself stands a little to her right, still looking where it looked, so
+    // the one beyond her is seen past her body, not stacked behind her spine (the shoulder slides the whole frame: no parallax, no help);
+    // game.js camDist's pull-back's own condition. No foe near: as it was)
+    let benchLat = 0; if (typeof benchParry === 'function' && benchParry() && !HL && Game.state === 'play') { for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 16) { benchLat = BENCH_CAM_LAT; break; } }
     this.shoulder = damp(this.shoulder, (P.aiming ? 0.8 : HC ? HC.shoulder : 0.55) * (1 - (this.duelK || 0)), this.swapT > 0 ? 12 : 10, dt);
+    this.benchLat = damp(this.benchLat || 0, benchLat, 4, dt);
     // springs
     this.punchV += (-300 * this.punch - 22 * this.punchV) * dt; this.punch += this.punchV * dt;
     this.kickV.addScaledVector(this.kick, -240 * dt).multiplyScalar(Math.exp(-16 * dt)); this.kick.addScaledVector(this.kickV, dt);
@@ -384,7 +390,7 @@ const Cam = {
       const cp = Math.cos(this.pitch), d = this.dist * (1 - (this.aimK || 0) * clamp((-this.pitch - 0.45) / 0.95, 0, 0.6)); // looking steeply up while aiming: in close, so the view clears the roof
       const r = this.right(_v2);
       const dv = HC && HC.flat ? Math.min(d, HC.flat) : d; // (a profile's flat: past that distance the camera backs off level, never rising: the slice's combat pull-back)
-      this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * dv + (HC && HC.rise != null ? HC.rise : 0.4) - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder);
+      this.pos.set(this.look.x + Math.sin(this.yaw) * cp * d, this.look.y + Math.sin(this.pitch) * dv + (HC && HC.rise != null ? HC.rise : 0.4) - this.rushDrop - this.slideDrop, this.look.z + Math.cos(this.yaw) * cp * d).addScaledVector(r, this.shoulder + (this.benchLat || 0));
       if (this.surgeLag > 0.01 && sp > 8) { const mfx = Settings.get('motionFx'), ld = this.surgeLag * 1.15 * mfx; this.pos.x -= (P.vx / sp) * ld; this.pos.z -= (P.vz / sp) * ld; }
       // the swing camera (Imai's ODM cuts: the world turns round a flying body): on the rope, or flying fast, the camera
       // trails behind the sideways and vertical motion, so the city visibly swings past. Position lag, never a turn.

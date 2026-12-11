@@ -15,7 +15,7 @@ const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k);
 const WHAT = (argv.find((a, i) => !a.startsWith('--') && !(i && argv[i - 1].startsWith('--'))) || 'speed,input,film').split(',');
 const OUT = path.resolve(ROOT, opt('--out', path.join('scratch', 'parry_bench'))), FILM = path.join(OUT, opt('--film', 'film')); // (--film film2: a later pass's films beside the first's)
 const FILMS = process.env.FILMS ? new RegExp(process.env.FILMS) : null, want = (n) => !FILMS || FILMS.test(n); // (FILMS=<regex>: only the films whose names match) fs.mkdirSync(FILM, { recursive: true });
-const MINE = ['js/variant.js', 'js/combat.js', 'js/player.js', 'js/movement.js', 'js/deflect.js', 'js/veemove.js', 'js/vee.js', 'js/enemies.js', 'js/audio.js', 'js/playground.js', 'js/fx.js', 'js/webgpu/screen.js'];
+const MINE = ['js/variant.js', 'js/combat.js', 'js/player.js', 'js/movement.js', 'js/deflect.js', 'js/veemove.js', 'js/vee.js', 'js/enemies.js', 'js/audio.js', 'js/playground.js', 'js/fx.js', 'js/webgpu/screen.js', 'js/render.js'];
 const W = 960, H = 540;
 const ff = (args) => new Promise((res) => { const p = spawn('ffmpeg', ['-y', '-loglevel', 'error', ...args]); p.on('close', res); });
 const run = await open({ path: '/#playground/1', w: W, h: H, gpu: true, wait: false, seed: 77 });
@@ -93,7 +93,14 @@ try {
       }
       PB.S.render = false;
       return { speedAtHit: hitSpeed, tumbled: tumbleAt >= 0, pressSInto: pressT == null ? null : +pressT.toFixed(3), parried: Combat.stats.parries - p0, hpLost: hp0 - Player.hp, upAtFrame: upAt, tumbleAtFrame: tumbleAt, stateAfter: Player.state, log: log.filter((q, i) => i % 3 === 0 || (tumbleAt >= 0 && Math.abs(q[0] - tumbleAt) < 30)) }; };
-    window.PB = { S, step, setup, keys, snap, blowAt, frame, key, sideCam, tumbleCross, grab,
+    // what of the duelist the play camera sees past her: her body's box on screen (her joints, the blade left out) against his head, both
+    // shoulders and his blade's tip; each outside it (true) or not, and by how much (a share of the frame's half-width, + outside)
+    const occl = (e) => { const c = R.camera, v = new THREE.Vector3(), pr = (j) => { v.set(j.x, j.y, j.z).project(c); return [v.x, v.y]; };
+      const VJ = ['head', 'neck', 'shL', 'shR', 'elL', 'elR', 'haL', 'haR', 'hip', 'knL', 'knR', 'ftL', 'ftR'].map((k) => pr(Player.J[k]));
+      const bx = [Math.min(...VJ.map((q) => q[0])), Math.max(...VJ.map((q) => q[0]))], by = [Math.min(...VJ.map((q) => q[1])), Math.max(...VJ.map((q) => q[1]))], o = {};
+      for (const k of ['head', 'shL', 'shR', 'tip']) { const [x, y] = pr(e.J[k]); const m = Math.max(bx[0] - x, x - bx[1], (by[0] - y) * c.aspect, (y - by[1]) * c.aspect); o[k] = +m.toFixed(3); }
+      o.clear = o.head > 0 && o.shL > 0 && o.shR > 0 && o.tip > 0; o.dist = +Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(2); o.at = ['head', 'shL', 'shR', 'tip'].map((k) => pr(e.J[k]).map((n) => +n.toFixed(3))); o.box = [bx, by].map((q) => q.map((n) => +n.toFixed(3))); return o; };
+    window.PB = { S, step, setup, keys, snap, blowAt, frame, key, sideCam, tumbleCross, grab, occl,
       async take() { const f = await Promise.all(S.frames), snd = S.sndFrames; S.frames = []; S.sndFrames = []; return { f, snd }; },
       // the logged calls replayed through the game's own graph and master, offline (Sound._renderTimeline), as the 1x clip's track
       async audio(snd) { Sound.init(); Settings.set('bakeSfx', false); Sound._deepOffline = true; let seed = 12345; const r0 = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
@@ -268,6 +275,7 @@ try {
         PB.setup(9, bench); const fx = Math.sin(Player.yaw), fz = Math.cos(Player.yaw);
         const e = Enemies.spawn('duelist', Player.x + fx * 2.6, Player.z + fz * 2.6, { spawn: 'walk' }); e.y = Player.y; e.toIdle(); e.cooldown = 99; e.yaw = Player.yaw + Math.PI; for (let i = 0; i < 20; i++) PB.step();
         e.x = Player.x + fx * 2.2; e.z = Player.z + fz * 2.2; e.vx = e.vz = 0; e.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); // (back in reach: it drifts while it settles)
+        Cam.yaw = Player.yaw + Math.PI; for (let i = 0; i < 30; i++) PB.step(); e.x = Player.x + fx * 2.2; e.z = Player.z + fz * 2.2; e.vx = e.vz = 0; // (the play camera behind her, facing him, as a player fights him: settled)
         const def = BENCH[atk], press = new Set(def.hits.map((h) => Math.ceil(h.t * 60 - 1e-6) - 4)), pressed = new Set(), last = Math.ceil(def.hits[def.hits.length - 1].t * 60);
         const hp0 = Player.hp, ehp0 = e.hp, p0 = Combat.stats.parries, cuts = []; let opened = -1, openFor = 0, cutsIn = 0, openEnd = -1; PB.S.render = true;
         e.startMelee(def); e.atk.locked = true;
@@ -302,17 +310,19 @@ try {
         PB.setup(9, true); const fx = Math.sin(Player.yaw), fz = Math.cos(Player.yaw); // (in front of her, the way the camera looks)
         const e = Enemies.spawn('duelist', Player.x + fx * 2.6, Player.z + fz * 2.6, { spawn: 'walk' }); e.y = Player.y; e.toIdle(); e.cooldown = 99; e.yaw = Player.yaw + Math.PI; for (let i = 0; i < 20; i++) PB.step();
         e.x = Player.x + fx * 2.2; e.z = Player.z + fz * 2.2; e.vx = e.vz = 0; e.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); // (back in reach: it drifts while it settles)
+        Cam.yaw = Player.yaw + Math.PI; for (let i = 0; i < 30; i++) PB.step(); e.x = Player.x + fx * 2.2; e.z = Player.z + fz * 2.2; e.vx = e.vz = 0; // (the play camera behind her, facing him, as a player fights him: settled)
         const mx = Player.x + fx * 1.3, mz = Player.z + fz * 1.3, press = new Set(BENCH[atk].hits.map((h) => Math.ceil(h.t * 60 - 1e-6) - 4)), pressed = new Set(); // (she answers each blow, pressed 50 ms early: the film shows the deflect and the opening too)
         PB.S.cam = view === 'side' ? () => ({ p: [mx + fz * 7.6, Player.y + 1.6, mz - fx * 7.6], at: [mx, Player.y + 1.35, mz], fov: 44 }) : null; PB.S.render = true;
-        const def = BENCH[atk]; e.startMelee(def); e.atk.locked = true; const reach = [];
+        const def = BENCH[atk]; e.startMelee(def); e.atk.locked = true; const reach = [], occ = [], occAll = [];
         const tor = () => { const J = e.J, a = J.hip, b = J.neck, t = J.tip, abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z, L2 = abx * abx + aby * aby + abz * abz, u = Math.max(0, Math.min(1, ((t.x - a.x) * abx + (t.y - a.y) * aby + (t.z - a.z) * abz) / L2)); return Math.hypot(t.x - a.x - abx * u, t.y - a.y - aby * u, t.z - a.z - abz * u); };
         const N = Math.ceil((def.end + 0.2) * 60);
-        for (let f = 0, k = 0; f < N; f++) { const t = e.atk ? e.atk.t : -1; { const j = e.atk ? Math.round(e.atk.t * 60) : -1; if (press.has(j) && !pressed.has(j)) { pressed.add(j); Input.press('parry'); } } PB.frame(() => !e.atk ? `${atk}  after: duelist ${e.state}` : `${atk}  t=${t.toFixed(3)}s  ${t < def.hits[0].t - def.hits[0].rel - (def.hits[0].ap ? 0 : 0) ? (t < (def.hits[0].ap || 0) ? 'setup' : 'apex hold') : 'release / string'}`); if (e.J && e.atk) reach.push([+e.atk.t.toFixed(3), +tor().toFixed(3)]); }
+        for (let f = 0, k = 0; f < N; f++) { const t = e.atk ? e.atk.t : -1; { const j = e.atk ? Math.round(e.atk.t * 60) : -1; if (press.has(j) && !pressed.has(j)) { pressed.add(j); Input.press('parry'); } } PB.frame(() => !e.atk ? `${atk}  after: duelist ${e.state}` : `${atk}  t=${t.toFixed(3)}s  ${t < def.hits[0].t - def.hits[0].rel - (def.hits[0].ap ? 0 : 0) ? (t < (def.hits[0].ap || 0) ? 'setup' : 'apex hold') : 'release / string'}`); if (e.J && e.atk) reach.push([+e.atk.t.toFixed(3), +tor().toFixed(3)]);
+          if (view === 'play' && e.atk) { const tt = e.atk.t, apx = (h) => h.ap ?? h.t - h.st + E_CLIPS[h.clip].keys[0].t, warn = def.hits.some((h) => tt >= apx(h) - 1e-6 && tt <= h.t - h.rel + 1e-6), any = def.hits.some((h) => tt >= h.t - h.st && tt <= h.t - h.rel); if (warn) occ.push({ t: +tt.toFixed(3), ...PB.occl(e) }); else if (any) occAll.push({ t: +tt.toFixed(3), ...PB.occl(e) }); } } // (the warning: each blow's apex held, from its apex key to its release; occAll: its setup's first frames, coming out of the last blow)
         PB.S.render = false; PB.S.cam = null; const h0 = def.hits[0], apexT = [h0.ap, h0.t - h0.rel];
         const inHold = reach.filter((q) => q[0] >= apexT[0] && q[0] <= apexT[1]).map((q) => q[1]);
-        return { apexTimes: apexT, tipOutsideTorsoM: { min: Math.min(...inHold), max: Math.max(...inHold) }, contact: def.hits.map((h) => h.t) };
+        return { apexTimes: apexT, tipOutsideTorsoM: { min: Math.min(...inHold), max: Math.max(...inHold) }, contact: def.hits.map((h) => h.t), occlusion: occ.length ? { frames: occ.length, allClear: occ.filter((q) => q.clear).length, worst: Object.fromEntries(['head', 'shL', 'shR', 'tip'].map((k) => [k, Math.min(...occ.map((q) => q[k]))])), camLateral: +(Cam.benchLat || 0).toFixed(2), camDist: +Cam.dist.toFixed(2), setupFrames: { frames: occAll.length, allClear: occAll.filter((q) => q.clear).length }, perFrame: occ, setupPerFrame: occAll } : null };
       }, { atk, view });
-      await save(`telegraph_${atk}_${view}`); console.log(atk, JSON.stringify(m)); if (view === 'side') fs.writeFileSync(path.join(OUT, `telegraph_${atk}.json`), JSON.stringify(m, null, 1));
+      await save(`telegraph_${atk}_${view}`); { const { occlusion, ...rest } = m; console.log(atk, view, JSON.stringify(rest), occlusion ? 'occlusion ' + JSON.stringify({ ...occlusion, perFrame: undefined, setupPerFrame: undefined }) : ''); } if (view === 'side') fs.writeFileSync(path.join(OUT, `telegraph_${atk}.json`), JSON.stringify(m, null, 1)); else fs.writeFileSync(path.join(OUT, `occlusion_${atk}.json`), JSON.stringify(m.occlusion, null, 1));
     }
   }
   console.log('gpu', gpu.devices[0].deviceString, 'errors', errs.length, errs.slice(0, 6));
