@@ -31,164 +31,174 @@
   }
   const isClydeC = () => Variant.is('cLook', 'C');
 
-  // ── 1. Commanding ~2.15 m, ~8.5-Head Heroic Proportions (NO pinhead, NO stretched torso, ZERO armpit clipping!) ──
-  // Golden rule for buildSkinSteps: chest max half-width (0.232 m) stays cleanly INSIDE shoulder joints (sw = 0.242 m)
-  // so arms emerge cleanly out of the shoulder sockets with smooth deltoid flow and zero armpit/shoulder-top mesh folds!
+  // ── 1. Massive ~2.18 m Wide-Shouldered Alien-X Tank Proportions (TRUE \ / Power Silhouette, Plumb Upright Posture!) ──
+  // Golden rule for buildSkinSteps: broad chest half-width (0.258 m) stays cleanly 2.0 cm INSIDE wide shoulder joints (sw = 0.278 m)
+  // -> commanding ~0.87 m deltoid-to-deltoid power width with ZERO armpit creases, sleek Alien-X shoulder sweep, & legSoft: 0.010!
   const CLYDE_C_BUILD = {
-    hipW: 0.118,
-    hipH: 1.190,
-    torso: 0.585,
-    neck: 0.145,
-    headR: 0.114,
-    ua: 0.350,
-    fa: 0.335,
-    th: 0.560,
-    sh: 0.630,
-    sw: 0.242,
-    r: { torsoW: 0.232, torsoD: 0.146, ua: 0.098, fa: 0.072, th: 0.110, sh: 0.076, neck: 0.082 },
+    hipW: 0.122,
+    hipH: 1.205,
+    torso: 0.595,
+    neck: 0.144,
+    headR: 0.113,
+    ua: 0.355,
+    fa: 0.340,
+    th: 0.565,
+    sh: 0.640,
+    sw: 0.278,
+    legSoft: 0.010,
+    r: { torsoW: 0.258, torsoD: 0.172, ua: 0.110, fa: 0.076, th: 0.116, sh: 0.082, neck: 0.082 },
   };
   const CLYDE_C_BULK = { chest: 1.0, arms: 1.0, neck: 1.0, neckTop: 0.0 };
 
-  // Clean athletic Alien-X S-curve torso: crisp V-taper (0.146 waist -> 0.226 chest, cleanly inside sw=0.242 -> ZERO armpit creases!),
-  // smooth natural athletic pelvis/glutes (matching thigh back 0.112 -> ZERO rear butt spike!), ZERO internal muscle lumps.
+  // Massive Alien-X V-taper torso: tight athletic waist (0.148 m) flaring sharply into broad commanding chest/lats (0.258 m),
+  // proud upright chest (0.164 m) & flat athletic upper back (0.120 m — ZERO hunchback hump!), smooth glutes (ZERO butt spike!).
+  // (d19, 2026-12-11, the director: "how big and wide he's supposed to be": from the side he was a fifth to a third thinner than the
+  // C3 sheet. Depth added front and back (+3-4 cm each), real pecs again (a man's plate, the S body's reach/edge/mid), the back as deep
+  // as the chest so he is a barrel, not a board; the chest still leads the back, so no hunch)
   const CLYDE_C_TORSO = [
-    [-0.26, 0.030, 0.036, 0.048, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [-0.20, 0.082, 0.078, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [-0.11, 0.138, 0.104, 0.110, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [-0.03, 0.148, 0.104, 0.112, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.06, 0.147, 0.098, 0.102, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.16, 0.146, 0.094, 0.092, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.28, 0.160, 0.102, 0.096, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.42, 0.184, 0.122, 0.114, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.55, 0.206, 0.144, 0.128, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.68, 0.222, 0.156, 0.134, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.78, 0.226, 0.150, 0.134, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.86, 0.224, 0.134, 0.128, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [-0.26, 0.036, 0.042, 0.054, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [-0.20, 0.090, 0.090, 0.104, 0, 0.008, 0.42, 0.4, 0.85, 0.14],
+    [-0.11, 0.148, 0.122, 0.136, 0, 0.016, 0.42, 0.4, 0.85, 0.14],
+    [-0.03, 0.156, 0.124, 0.138, 0, 0.010, 0.42, 0.4, 0.85, 0.14],
+    [0.06, 0.154, 0.118, 0.126, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.16, 0.152, 0.116, 0.118, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.28, 0.172, 0.136, 0.124, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.42, 0.206, 0.158, 0.140, 0, 0, 0.30, 0.14, 0.85, 0.1],
+    [0.55, 0.236, 0.158, 0.152, 0.010, 0, 0.40, 0.16, 0.85, 0.1],
+    [0.625, 0.248, 0.160, 0.158, 0.024, 0, 0.60, 0.18, 0.85, 0.1],
+    [0.68, 0.256, 0.158, 0.162, 0.032, 0, 0.90, 0.18, 0.85, 0.1],
+    [0.78, 0.260, 0.150, 0.164, 0.034, 0, 1.25, 0.18, 0.85, 0.1],
+    [0.86, 0.254, 0.136, 0.156, 0.028, 0, 1.40, 0.18, 0.85, 0.1],
   ];
 
-  // Clean, balanced masculine trapezius & upright neck (dz above J.neck = 1.775 m):
-  //   - Continuous monotonic Alien-X trapezius slope directly into deltoid top (ZERO dip/saddle valley between trap & shoulder!)
-  //   - Balanced, natural vertical neck column (front throat 0.036-0.044 m, back nape 0.072-0.088 m -> crisp ~3.5 cm chin overhang!)
+  // Proud, upright, commanding Alien-X trapezius & plumb vertical neck (dz above J.neck):
+  //   - Sleek diagonal ~24-deg Alien-X trapezius sweeping continuously straight into athletic deltoids (ZERO football-pad hump!)
+  //   - Plumb vertical nape & throat (front 0.042, back 0.066 -> crisp ~3.8 cm masculine chin overhang, ZERO hunch, ZERO lean-back!)
   const CLYDE_C_YOKE = [
-    [-0.045, 0.224, 0.122, 0.126, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [-0.010, 0.214, 0.104, 0.124, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.022, 0.190, 0.084, 0.114, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.052, 0.148, 0.064, 0.100, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.082, 0.102, 0.048, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.110, 0.084, 0.042, 0.080, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.142, 0.077, 0.039, 0.074, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.176, 0.070, 0.036, 0.068, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.208, 0.062, 0.033, 0.062, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [-0.045, 0.248, 0.122, 0.144, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [-0.010, 0.234, 0.104, 0.126, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.024, 0.204, 0.084, 0.106, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.056, 0.158, 0.066, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.086, 0.106, 0.050, 0.075, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.114, 0.084, 0.043, 0.066, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.144, 0.078, 0.041, 0.064, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.176, 0.072, 0.038, 0.062, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.208, 0.064, 0.035, 0.058, 0, 0, 0.42, 0.4, 0.85, 0.14],
   ];
 
-  // Clean, 100% symmetric Year 7755 PCB chest & spine circuit bus (no lopsided shoulder branch, no stray floating stub!)
+  // Bold, wide, 100% symmetric Year 7755 Cyber-Architect PCB chest & spine bus (cleanly framed on broad front pecs & back lats!)
   const CLYDE_C_TRACES = [
-    // Front neck-to-chest 3-line parallel PCB bus (mirrored cleanly left & right!)
-    { f: 1, w: 1.05, m: true, p: 'ab', s: 0.55, pts: [0.022, 1.635, 0.022, 1.540, 0.078, 1.484, 0.078, 1.368, 0.052, 1.342, 0.052, 1.300] },
-    { f: 1, w: 1.05, m: true, p: 'ab', s: 0.55, pts: [0.031, 1.628, 0.031, 1.544, 0.088, 1.487, 0.088, 1.402] },
-    { f: 1, w: 1.05, m: true, p: 'ab', s: 0.55, pts: [0.040, 1.621, 0.040, 1.548, 0.098, 1.490, 0.098, 1.442, 0.126, 1.414] },
-    // Clean center sternum line
-    { f: 1, w: 1.05, p: 'ab', s: 0.60, pts: [0, 1.515, 0, 1.330] },
-    // Rear twin spine bus rising out of glowing lumbar core + symmetric lat branches
-    { f: -1, w: 1.05, p: 'b', s: 0, pts: [0.0065, 1.148, 0.0065, 1.610] },
-    { f: -1, w: 1.05, p: 'b', s: 0, pts: [-0.0065, 1.148, -0.0065, 1.610] },
-    { f: -1, w: 1.05, m: true, p: 'b', s: 0, pts: [0.0175, 1.140, 0.062, 1.184, 0.062, 1.325] },
+    // Front neck-to-pec 3-line parallel PCB bus (clean geometric branching right across the broad front chest plane!)
+    { f: 1, w: 1.20, m: true, p: 'ab', s: 0.55, pts: [0.020, 1.620, 0.020, 1.525, 0.064, 1.472, 0.064, 1.355, 0.044, 1.330, 0.044, 1.285] },
+    { f: 1, w: 1.18, m: true, p: 'ab', s: 0.55, pts: [0.029, 1.612, 0.029, 1.530, 0.078, 1.476, 0.098, 1.456, 0.098, 1.385] },
+    { f: 1, w: 1.16, m: true, p: 'ab', s: 0.55, pts: [0.038, 1.604, 0.038, 1.536, 0.092, 1.480, 0.124, 1.448] },
+    // Clean bold center sternum bus with upper & lower circuit nodes
+    { f: 1, w: 1.24, p: 'ab', s: 0.60, pts: [0, 1.505, 0, 1.300] },
+    // Rear twin spine bus rising out of glowing lumbar core + wide symmetric shoulder-blade PCB branches
+    { f: -1, w: 1.22, p: 'b', s: 0, pts: [0.007, 1.148, 0.007, 1.615] },
+    { f: -1, w: 1.22, p: 'b', s: 0, pts: [-0.007, 1.148, -0.007, 1.615] },
+    { f: -1, w: 1.20, m: true, p: 'b', s: 0, pts: [0.019, 1.142, 0.070, 1.195, 0.070, 1.355, 0.118, 1.404] },
+    { f: -1, w: 1.16, m: true, p: 'b', s: 0, pts: [0.026, 1.555, 0.088, 1.495, 0.132, 1.495] },
   ];
 
-  // BODY_SHEET.clydeC: buff sculpted heroic upper arms tapering into sleek athletic forearms + sturdy smooth thighs
-  // (back 64 px -> 0.115 m, matching torso pelvis -> ZERO rear butt spike!) + slim lower carbon tibia pylon!
+  // BODY_SHEET.clydeC: sleek powerful Alien-X upper arms & delts tapering smoothly into strong athletic forearms +
+  // sturdy powerful thighs (matching torso pelvis -> ZERO butt spike!) + clean internal carbon tibia pylon!
   BODY_SHEET.clydeC = {
     torsoPx: 365,
     upperArm: {
       span: 196,
       rows: [
-        [0.00, 96, 50, 50, 2.14], // smooth rounded deltoid cap sitting flush with the trapezius sweep (ZERO trap-to-shoulder dip!)
-        [0.20, 114, 58, 58, 2.16], // broad sculpted heroic deltoid/bicep peak
-        [0.44, 106, 55, 55, 2.16], // full athletic bicep/tricep
-        [0.68, 92, 48, 48, 2.16],
-        [0.86, 82, 43, 43, 2.16],
-        [1.00, 74, 39, 39, 2.18],
+        [0.00, 102, 58, 58, 2.14], // sleek sculpted deltoid cap flush with diagonal trapezius (ZERO football-pad hump!)
+        [0.20, 122, 70, 70, 2.16], // broad commanding deltoid/bicep peak, as deep as it is wide from the side (d19)
+        [0.44, 114, 66, 66, 2.16], // strong heroic bicep/tricep
+        [0.68, 100, 56, 56, 2.16],
+        [0.86, 86, 47, 47, 2.16],
+        [1.00, 76, 40, 40, 2.18],
       ],
     },
     forearm: {
       span: 182,
       rows: [
-        [0.00, 74, 39, 39, 2.18], // seamless elbow-to-forearm athletic taper (ZERO elbow pinch, ZERO Popeye bulk!)
-        [0.20, 75, 40, 39, 2.22],
-        [0.45, 66, 35, 34, 2.24],
-        [0.70, 54, 28, 28, 2.24],
-        [0.88, 44, 24, 23, 2.22],
-        [1.00, 39, 21, 21, 2.20],
+        [0.00, 76, 40, 40, 2.18], // seamless athletic taper from huge upper arm into sleek wrist (ZERO Popeye lump!)
+        [0.20, 79, 42, 41, 2.22],
+        [0.45, 68, 36, 35, 2.24],
+        [0.70, 56, 30, 29, 2.24],
+        [0.88, 45, 24, 24, 2.22],
+        [1.00, 40, 22, 22, 2.20],
       ],
     },
     thigh: {
       span: 280,
       rows: [
-        [0.00, 122, 60, 64, 2.12], // smooth athletic upper thigh matching torso pelvis (ZERO glute spike!)
-        [0.18, 124, 62, 64, 2.14],
-        [0.38, 116, 60, 60, 2.16],
-        [0.60, 102, 55, 54, 2.18],
-        [0.82, 86, 48, 46, 2.20],
-        [1.00, 70, 40, 38, 2.24],
+        [0.00, 128, 62, 65, 2.12], // sturdy athletic upper thigh matching torso pelvis (ZERO glute spike!)
+        [0.18, 130, 64, 65, 2.14],
+        [0.38, 122, 61, 61, 2.16],
+        [0.60, 106, 55, 55, 2.18],
+        [0.82, 90, 49, 47, 2.20],
+        [1.00, 74, 41, 39, 2.24],
       ],
     },
     shin: {
       span: 280,
       rows: [
-        [0.00, 70, 40, 38, 2.24],
-        [0.18, 70, 36, 40, 2.24],
-        [0.36, 54, 28, 32, 2.24],
-        [0.54, 38, 23, 21, 2.26], // slim internal carbon tibia pylon exposing clean bionic negative space!
-        [0.74, 31, 19, 18, 2.26],
-        [0.90, 29, 18, 18, 2.24],
-        [1.00, 30, 19, 19, 2.22],
+        [0.00, 74, 41, 39, 2.24],
+        [0.18, 72, 37, 41, 2.24],
+        [0.36, 56, 29, 33, 2.24],
+        [0.54, 40, 24, 22, 2.26], // slim internal carbon tibia pylon exposing clean bionic negative space!
+        [0.74, 33, 20, 19, 2.26],
+        [0.90, 31, 19, 19, 2.24],
+        [1.00, 32, 20, 20, 2.22],
       ],
     },
     fit: { arm: 1.0, leg: 0.90 },
   };
 
-  // ── 2. Proportional Commanding Head + Smooth Chiseled Masculine Chin + Sleek Swept Anime Hair ──
+  // ── 2. Sharp, Stylized, Angular Alien-X / Anime Hero Head + Sleek Occiput Warrior Ponytail ──
   HEAD_SHEET.clydeC = {
-    girth: 0.88,
-    size: 1.03, // proportional ~8.5-head anime hero skull (~0.252 m tall x 0.178 m wide -> ZERO pinhead!)
-    eye: [0.54, 1.32, 1.24, 0, -0.09, 0.088],
-    bridgeY: 0.18,
+    girth: 0.90,
+    size: 1.02, // ~0.254 m skull (~8.6h heroic anime tank proportion against massive 0.87 m shoulders!)
+    eye: [0.54, 1.38, 1.18, 0, -0.12, 0.108], // sleek piercing upward-slanted glowing anime warrior eyes!
+    bridgeY: 0.16,
     socketY: -0.02,
     c0: [0, -0.45, 0.24],
     c1: [0, 0.1, 0.1],
-    square: 0.22,
-    wide: 1.14,
+    square: 0.34, // crisp angular stylized masculine cheekbones & jaw corner (NO soft egg oval!)
+    wide: 1.15,
     sections: [
-      [-1.00, 0.145, 0.495, 0.285], // crisp sculpted anime masculine chin point (NO vertical peg/tab in Side view!)
-      [-0.94, 0.225, 0.545, 0.045], // shallow ~20-deg rising jawline straight into throat (NO narrow U-slot, NO rounded pouch!)
-      [-0.82, 0.345, 0.588, -0.245],
-      [-0.60, 0.468, 0.610, -0.530],
-      [-0.36, 0.555, 0.620, -0.745],
-      [-0.12, 0.595, 0.628, -0.890],
-      [0.12, 0.615, 0.632, -0.980],
-      [0.34, 0.625, 0.622, -1.000],
-      [0.58, 0.590, 0.578, -0.940],
-      [0.79, 0.480, 0.452, -0.780],
-      [0.93, 0.280, 0.220, -0.450],
-      [1.00, 0.020, -0.040, -0.160],
+      [-1.00, 0.155, 0.505, 0.255], // crisp chiseled stylized chin (sharp from Front, 3/4, AND Side!)
+      [-0.93, 0.250, 0.560, -0.025], // clean shallow angled jawline sweeping smoothly to defined jaw corner!
+      [-0.78, 0.395, 0.600, -0.345], // defined masculine angular jaw corner
+      [-0.56, 0.510, 0.620, -0.605], // strong stylized cheekbone plane
+      [-0.32, 0.580, 0.626, -0.780],
+      [-0.08, 0.612, 0.634, -0.900],
+      [0.14, 0.626, 0.636, -0.980],
+      [0.36, 0.630, 0.622, -1.000],
+      [0.58, 0.592, 0.574, -0.935],
+      [0.79, 0.478, 0.448, -0.775],
+      [0.93, 0.278, 0.215, -0.445],
+      [1.00, 0.020, -0.045, -0.160],
     ],
   };
 
-  // Clean high-res swept-back combed scalp cap (NO bumpy sausage crown clumps, NO jagged hairline teeth!)
+  // Clean high-res swept-back combed scalp cap with bold sculpted strands converging smoothly into the UPPER-OCCIPUT tie!
+  // Zero overlapping forehead leaf clumps -> ZERO hairline speckles or Z-fighting from Front, 3/4, Side, or Top Down!
   const CLYDE_C_CAP = (ph) => {
     const a = Math.abs(wrapAngle(ph));
-    const front = 0.74 + 0.07 * lobe(a, 0.46, 0.28) - 0.10 * lobe(a, 0, 0.22) - 0.12 * sstep(0.68, 1.25, a);
+    const front = 0.72 + 0.09 * lobe(a, 0.46, 0.28) - 0.14 * lobe(a, 0, 0.25) - 0.13 * sstep(0.68, 1.25, a);
     const k = sstep(1.22, 1.82, a);
-    return front * (1 - k) + (0.08 - 0.44 * sstep(1.84, 3.0, a)) * k;
+    return front * (1 - k) + (0.06 - 0.48 * sstep(1.84, 3.0, a)) * k;
   };
   const CLYDE_C_COMB = (th, ph) => {
-    const base = typeof CLYDE_B_COMB === 'function' ? CLYDE_B_COMB(th, ph) : 0.055;
-    const crownLift = 0.028 * Math.pow(Math.max(0, Math.cos(th)), 0.85);
-    return base + crownLift;
+    const st = Math.sin(th), x = st * Math.sin(ph), y = Math.cos(th), z = st * Math.cos(ph);
+    // Bold sculpted anime comb ridges sweeping smoothly from forehead/temples directly into upper-occiput tie (0, 0.46, -0.89)!
+    const be = Math.atan2(x, -0.46 * y - 0.89 * z);
+    const comb = 0.068 + 0.032 * y + 0.028 * Math.pow(Math.abs(Math.cos(11 * be)), 0.65) + 0.022 * (0.5 + 0.5 * Math.cos(7 * be + 1.0)) + 0.012 * Math.cos(4 * be - 0.4);
+    const crownLift = 0.038 * Math.pow(Math.max(0, Math.cos(th)), 0.82);
+    return comb + crownLift;
   };
 
-  // Sleek, cohesive, flame-bladed anime warrior ponytail (compact & cool from Front/Back/Top, sweeping waterfall from Side/3/4!)
-  const CLYDE_C_BUN = { at: [0, 0.90, -0.88], r: [0.32, 0.30, 0.32], axis: [0, 0.76, 0.65] };
+  // Stylish UPPER-OCCIPUT warrior ponytail (tied cleanly at ~45 deg back-of-head like the design sheets — ZERO pineapple roof tower!)
+  const CLYDE_C_BUN = { at: [0, 0.56, -0.96], r: [0.27, 0.25, 0.27], axis: [0, 0.46, 0.89] };
 
   function buildClydeTankHair(skullFn, headR) {
     const D = Math.PI / 180, out = [];
@@ -201,84 +211,102 @@
       const u = Math.sin((1 - k) * th) / s, v = Math.sin(k * th) / s;
       return [p[0] * u + q[0] * v, p[1] * u + q[1] * v, p[2] * u + q[2] * v];
     };
-
-    // 1. GUARANTEED ZERO-CLIPPING Sculpted Anime Face-Framing Lock (computed directly OUTSIDE exact skullFn surface!)
-    // Frames cleanly OUTSIDE the outer corner of Clyde's right eye -> cheekbone -> jaw (ZERO eye crossing, ZERO clipping!)
     const skPt = (th, ph, pad) => {
       const p = skullFn(th, ph, new V3());
       const l = p.length() || 1;
       return [(p.x + p.x / l * pad) / headR, (p.y + p.y / l * pad) / headR, (p.z + p.z / l * pad) / headR];
     };
-    const bangPts = [
-      skPt(0.55, -0.34, 0.008), // roots smoothly right at upper-right temple hairline
-      skPt(0.90, -0.56, 0.014), // sweeps cleanly OUTSIDE outer corner of right eye (ZERO eye overlap!)
-      skPt(1.30, -0.63, 0.015), // hugs gracefully past outer cheekbone
-      skPt(1.70, -0.60, 0.015), // glides smoothly down jaw curve
-      skPt(2.06, -0.52, 0.014), // curves sleekly inward toward chin level
-      skPt(2.36, -0.44, 0.014), // razor-sharp tapered tip floating cleanly just beside jaw!
+
+    // 1. Iconic Asymmetric Sculpted Anime Face-Framing Bangs (ZERO eye crossing, ZERO clipping across ALL 6 perspectives!)
+    // Primary graceful long scythe lock sweeping cleanly OUTSIDE Clyde's right eye -> cheekbone -> jaw!
+    const bangR = [
+      skPt(0.56, -0.38, 0.011),
+      skPt(0.92, -0.64, 0.017), // cleanly outside right eye outer corner!
+      skPt(1.30, -0.71, 0.018),
+      skPt(1.68, -0.67, 0.018),
+      skPt(2.04, -0.58, 0.017),
+      skPt(2.36, -0.48, 0.016),
     ];
     out.push({
       flow: true,
-      flowK: 0.14,
+      flowK: 0.15,
       flame: 2.35,
       blade: true,
-      w: 0.104,
-      flat: 0.36,
+      w: 0.114,
+      flat: 0.34,
       seg: 24,
       sides: 10,
       rootFade: 0.08,
-      worldPts: bangPts,
-      up: [-0.52, 0.08, 0.85],
+      worldPts: bangR,
+      up: [-0.58, 0.08, 0.81],
     });
-    // Fine sleek layered companion wisp right outside the main bang (adds depth without sticking out!)
-    const wispPts = [
-      skPt(0.66, -0.54, 0.009),
-      skPt(1.04, -0.72, 0.014),
-      skPt(1.44, -0.76, 0.015),
-      skPt(1.82, -0.72, 0.015),
+    // Companion secondary fine wisp right outside the primary scythe lock
+    const wispR = [
+      skPt(0.68, -0.60, 0.012),
+      skPt(1.04, -0.78, 0.017),
+      skPt(1.42, -0.82, 0.018),
+      skPt(1.78, -0.77, 0.017),
     ];
     out.push({
       flow: true,
       flowK: 0.18,
       flame: 2.25,
       blade: true,
-      w: 0.068,
-      flat: 0.34,
+      w: 0.072,
+      flat: 0.32,
       seg: 18,
       sides: 8,
       rootFade: 0.08,
-      worldPts: wispPts,
-      up: [-0.72, 0.08, 0.69],
+      worldPts: wispR,
+      up: [-0.76, 0.08, 0.65],
+    });
+    // Stylish shorter asymmetric left-temple accent bang (cleanly outside left eye & brow!)
+    const bangL = [
+      skPt(0.60, 0.46, 0.011),
+      skPt(0.96, 0.70, 0.016),
+      skPt(1.34, 0.76, 0.017),
+      skPt(1.72, 0.72, 0.017),
+    ];
+    out.push({
+      flow: true,
+      flowK: 0.16,
+      flame: 2.25,
+      blade: true,
+      w: 0.088,
+      flat: 0.34,
+      seg: 20,
+      sides: 10,
+      rootFade: 0.08,
+      worldPts: bangL,
+      up: [0.66, 0.08, 0.75],
     });
 
-    // 2. Lush, Cohesive, Sculpted Anime Ponytail Plume (9 bold overlapping crescent masses -> ZERO comb gaps, ZERO paper-knife fan!)
-    // Inspired directly by the reference sheet: thick overlapping sculpted hair body exiting the tie cleanly and breaking ONLY
-    // at the outer tips into sharp dynamic flame-blade points — lush & stylish from Front, 3/4, Left/Right Side, Back, AND Top Down!
+    // 2. Lush, Cohesive, Asymmetric Sweeping Occiput Ponytail (zero sky-slit comb gaps, organic asymmetric anime flow from ALL 6 angles!)
     // [aEmitDeg, sideEmit, aGoalDeg, sideGoal, length, halfW, flatK, tipFlick]
     for (const [aE, sE, aG, sG, L, w, fl, flick] of [
-      // Core sculptural body — 3 bold overlapping curved crescent locks forming ONE lush cohesive waterfall!
-      [6, 0.00, 108, -0.02, 2.58, 0.44, 0.56, 0.08],
-      [14, -0.14, 122, -0.22, 2.48, 0.40, 0.54, 0.10],
-      [14, 0.14, 122, 0.20, 2.44, 0.39, 0.54, 0.10],
-      // Upper crown flame-blades — charismatic anime crest rising cleanly & dynamically over the tie!
-      [-6, -0.08, 72, -0.26, 2.08, 0.36, 0.48, 0.14],
-      [-2, 0.10, 78, 0.24, 1.98, 0.34, 0.48, 0.14],
-      [2, -0.22, 88, -0.34, 2.12, 0.33, 0.46, 0.15],
-      // Lower cascading crescent tails — stacked overlapping V-taper framing the nape cleanly!
-      [28, -0.10, 144, -0.14, 2.38, 0.36, 0.52, 0.08],
-      [28, 0.10, 144, 0.14, 2.34, 0.35, 0.52, 0.08],
-      [38, 0.00, 156, 0.00, 2.22, 0.34, 0.52, 0.06],
+      // Charismatic asymmetric upper anime crest (sweeping cleanly viewer-left above crown in Front view!)
+      [8, -0.14, 76, -0.46, 2.28, 0.38, 0.48, 0.16],
+      [14, -0.02, 88, -0.26, 2.54, 0.44, 0.52, 0.14],
+      [16, 0.12, 92, 0.12, 2.16, 0.36, 0.48, 0.14],
+      // Core lush overlapping sculpted crescent waterfall (tight cohesive body, ZERO comb gaps in Side view!)
+      [22, -0.14, 112, -0.36, 2.78, 0.48, 0.56, 0.12],
+      [26, 0.00, 118, -0.12, 2.92, 0.50, 0.58, 0.10],
+      [28, 0.14, 118, 0.18, 2.58, 0.44, 0.54, 0.12],
+      // Lower cascading crescent blades framing the nape smoothly
+      [36, -0.12, 136, -0.24, 2.50, 0.42, 0.54, 0.10],
+      [38, 0.10, 138, 0.12, 2.40, 0.40, 0.54, 0.10],
+      [46, -0.04, 148, -0.08, 2.28, 0.38, 0.54, 0.08],
     ]) {
       const e = dir(aE, sE), g = dir(aG, sG);
       const n = nrm([e[0] - g[0], e[1] - g[1], e[2] - g[2]]);
       const bn = nrm([e[1] * n[2] - e[2] * n[1], e[2] * n[0] - e[0] * n[2], e[0] * n[1] - e[1] * n[0]]);
       const draw = Math.hypot(bn[0] * 0.70, bn[1], bn[2] * 0.99);
-      const N = 16, d0 = 0.04, pts = [];
+      const N = 16, d0 = 0.03, pts = [];
       let X = B[0] + e[0] * d0, Y = B[1] + e[1] * d0, Z = B[2] + e[2] * d0;
       pts.push(HU(X, Y, Z));
       for (let i = 1; i <= N; i++) {
         const t = i / N;
-        const curve = sstep(0.0, 0.94, t) - flick * 0.85 * sstep(0.78, 1.0, t);
+        const curve = sstep(0.0, 0.93, t) - flick * 0.85 * sstep(0.76, 1.0, t);
         const d = slerp(e, g, clamp01(curve));
         const st = (L - d0) / N;
         X += d[0] * st; Y += d[1] * st; Z += d[2] * st;
@@ -286,14 +314,14 @@
       }
       out.push({
         flow: true,
-        flowK: 0.44 * L / 2.58,
-        flame: 1.65,
+        flowK: 0.45 * L / 2.92,
+        flame: 1.56,
         blade: true,
-        w: w * 0.90 / draw,
+        w: w * 0.92 / draw,
         flat: fl,
         seg: 30,
         sides: 14,
-        rootFade: 0.06,
+        rootFade: 0.04,
         worldPts: pts,
         up: [n[0] * 0.70, n[1], n[2] * 0.99],
       });
@@ -527,21 +555,21 @@
       this.headM.add(gBar);
     }
 
-    // Compact sleek anodized-gunmetal ponytail cuff + snug hair base
-    this.hairStyle = { tie: [0.68, 0.64] };
+    // Sleek metallic brushed-silver/gunmetal upper-occiput ponytail clasp ring + snug hair knot
+    this.hairStyle = { tie: [0.84, 0.44] };
     const knot = this.tieM = new THREE.Group();
-    const claspMat = T('#3c4558', { gloss: 0.62, rimK: 1.38, keep: 0.42 });
+    const claspMat = T('#6b7892', { gloss: 0.78, rimK: 1.48, keep: 0.54 });
     claspMat.uniforms.uFireDir = { value: new V3() };
     const claspTrim = T('#1e232e', { gloss: 0.38, rimK: 1.20, keep: 0.26 });
     claspTrim.uniforms.uFireDir = { value: new V3() };
-    const ax = new V3(0, 0.65, -0.76).normalize();
+    const ax = new V3(0, 0.40, -0.92).normalize();
     const qTie = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), ax);
-    for (const [R0c, tr, off, mat] of [[0.032, 0.0058, -0.004, claspTrim], [0.032, 0.0086, 0.007, claspMat], [0.029, 0.0055, 0.018, claspTrim]]) {
+    for (const [R0c, tr, off, mat] of [[0.030, 0.0056, -0.004, claspTrim], [0.031, 0.0082, 0.007, claspMat], [0.028, 0.0054, 0.017, claspTrim]]) {
       const tm = new THREE.Mesh(new THREE.TorusGeometry(R0c, tr, 14, 28), mat);
       tm.frustumCulled = false; tm.quaternion.copy(qTie); tm.position.copy(ax).multiplyScalar(off); knot.add(tm);
     }
-    const neckH = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.030, 0.034, 16), hairMat);
-    neckH.frustumCulled = false; neckH.quaternion.setFromUnitVectors(new V3(0, 1, 0), ax); neckH.position.copy(ax).multiplyScalar(0.007); knot.add(neckH);
+    const neckH = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.028, 0.034, 16), hairMat);
+    neckH.frustumCulled = false; neckH.quaternion.setFromUnitVectors(new V3(0, 1, 0), ax); neckH.position.copy(ax).multiplyScalar(0.006); knot.add(neckH);
 
     {
       const BN = CLYDE_C_BUN, hu = b.headR * this.headS[1], g = new THREE.SphereGeometry(1, 44, 28), p = g.attributes.position, ta = this.hairStyle.tie;
@@ -656,7 +684,7 @@
     const heelTick = new THREE.BoxGeometry(0.032, 0.0038, 0.004).translate(0.0, 0.080, -0.100);
     const toeTick = new THREE.BoxGeometry(0.0034, 0.0034, 0.068).translate(0.003 * medial, 0.066, 0.198);
 
-    return {
+    const part = {
       k: 'boot',
       side,
       m: mesh(core, chassis),
@@ -682,6 +710,9 @@
         mesh(toeTick, glow),
       ],
     };
+    // (d19: the C3 sheet's boots are a third wider than his were: the whole foot scaled out about the ankle, 26% wider, 12% longer)
+    for (const m of [part.m, part.sole, ...part.extra]) m.geometry.scale(1.26, 1.0, 1.12);
+    return part;
   };
 
   HeroFigure.prototype.makeSuit = function makeSuitWithC(T, loft, mesh, who) {
@@ -701,9 +732,9 @@
       const sx = b.sw / 0.194, sy = b.torso / 0.485;
       const TP = CLYDE_C_TRACES.map((q) => ({
         ...q,
-        w: q.w * 1.12,
+        w: q.w * 1.18,
         pts: q.pts.map((val, idx) => idx % 2 === 0
-          ? (Math.abs(val) > 0.045 ? val * sx : val * 1.06)
+          ? (Math.abs(val) > 0.045 ? val * sx : val * 1.08)
           : b.hipH + (val - 1.0) * sy),
       }));
       const TS = traceSet(TP);
@@ -790,16 +821,17 @@
     const Ls = this.build.sh, a = 'kn' + side, b = 'ft' + side, sg = side === 'R' ? 1 : -1, so = -sg;
     const at = { a, b, ref: 'knee' };
 
-    // Sleek athletic hourglass bionic profile: strong upper calf (0.094 m) tapering sharply to sleek ankle gimbal (0.038 m)
+    // Powerful athletic hourglass bionic profile anchoring the massive upper tank build (0.104 m calf -> 0.040 m ankle gimbal)
+    // (d19: the sheet's lower legs are a third wider at the shin and ankle; the frame stays open, its guards and struts move out)
     const GRV = [
-      [0.00, 0.080, 0.078, 0.070],
-      [0.12, 0.088, 0.088, 0.086],
-      [0.24, 0.086, 0.094, 0.100],
-      [0.38, 0.072, 0.078, 0.084],
-      [0.52, 0.052, 0.050, 0.048],
-      [0.68, 0.044, 0.040, 0.036],
-      [0.84, 0.042, 0.038, 0.035],
-      [0.92, 0.042, 0.038, 0.035],
+      [0.00, 0.090, 0.088, 0.080],
+      [0.12, 0.098, 0.100, 0.096],
+      [0.24, 0.096, 0.106, 0.110],
+      [0.38, 0.082, 0.090, 0.094],
+      [0.52, 0.066, 0.068, 0.064],
+      [0.68, 0.062, 0.064, 0.058],
+      [0.84, 0.064, 0.066, 0.058],
+      [0.92, 0.064, 0.066, 0.058],
     ];
     const grv = (q, k) => {
       let i = 0;
@@ -874,8 +906,8 @@
     const zFrontTop = grv(0.46, 1) + 0.004, zFrontBot = grv(0.58, 1) + 0.004;
     Hard.add(K, Hard.strut([0, -0.45 * Ls, zFrontTop], [0, -0.59 * Ls, zFrontBot], 0.0085), steelMat, at);
     // Sleek lower front shin guard tapering cleanly into ankle gimbal
-    plateAt(0.58, 0.82, -0.56, 0.56, plate, { lift: 0.003, kl: 0.010, cols: 5, rows: 4, t: 0.008, bev: 0.0032 });
-    plateAt(0.58, 0.64, -0.68, 0.68, tiMat, { lift: 0.0045, kl: 0.007, cols: 5, rows: 2, t: 0.007, bev: 0.0022 });
+    plateAt(0.58, 0.82, -1.15, 1.15, plate, { lift: 0.003, kl: 0.010, cols: 7, rows: 4, t: 0.008, bev: 0.0032 });
+    plateAt(0.58, 0.64, -1.24, 1.24, tiMat, { lift: 0.0045, kl: 0.007, cols: 7, rows: 2, t: 0.007, bev: 0.0022 });
 
     // 4. Sculpted Winged Upper-Calf Bionic Pods (strictly separated from front blade at 1.08..PI-0.34 -> ZERO Z-fighting!)
     for (const sideDir of [1, -1]) {
@@ -920,7 +952,7 @@
 
     // Lower-shin lateral stabilizer pistons tucked cleanly from mid-calf (q=0.50) down to ankle gimbal (q=0.84)
     for (const sSide of [so, -so]) {
-      const rMid = 0.047, rAnk = 0.045;
+      const rMid = 0.057, rAnk = 0.055; // (d19: inside the wider lower guards' edges, so no crutch rods outside the shin)
       Hard.add(K, Hard.strut([sSide * rMid, -0.49 * Ls, -0.006], [sSide * rAnk, -0.84 * Ls, -0.006], 0.0048), steelMat, at);
       Hard.add(K, Hard.disc(0.011, 0.010, 12), tiMat, { ...at, off: [rMid, -0.49 * Ls, -0.006], side: sSide });
     }
@@ -934,30 +966,30 @@
   HeroFigure.prototype.clydeTankClothes = function clydeTankClothes(T, loft, mesh, cloth) {
     const P = this.parts, LR = this.limbR, push = 0.012;
     const noFire = { value: new V3() };
-    // Rich unified matte dark-graphite charcoal (#252a36) — clean tailored cloth, ZERO jagged polygon fold patches!
-    cloth.uniforms.uAlbedo.value.set('#252a36');
-    cloth.uniforms.uKeep.value = 0.42;
-    cloth.uniforms.uSheen.value = 0.014;
+    // Rich tailored matte slate-charcoal (#29303f) — crisp architectural read, ZERO muddy blob, ZERO jagged fold patches!
+    cloth.uniforms.uAlbedo.value.set('#29303f');
+    cloth.uniforms.uKeep.value = 0.46;
+    cloth.uniforms.uSheen.value = 0.016;
     cloth.uniforms.uFireDir = noFire;
-    cloth.uniforms.uBandLo.value = 0.80;
+    cloth.uniforms.uBandLo.value = 0.78;
     cloth.uniforms.uBandHi.value = 0.96;
 
-    const beltMat = T('#293040', { gloss: 0.34, rimK: 1.24, keep: 0.38 });
+    const beltMat = T('#2c3446', { gloss: 0.36, rimK: 1.26, keep: 0.40 });
     beltMat.uniforms.uFireDir = noFire;
     const plate = this.mMechArmor || this.plateMat(T);
     plate.uniforms.uFireDir = noFire;
     const joint = this.mJoint = this.mMechCore || T('#0c0e14', { gloss: 0.14, rimK: 1.00, keep: 0.10 });
     joint.uniforms.uFireDir = noFire;
-    const trim = this.mTrim = T('#343d50', { gloss: 0.46, rimK: 1.30, keep: 0.36 });
+    const trim = this.mTrim = T('#384258', { gloss: 0.48, rimK: 1.32, keep: 0.38 });
     trim.uniforms.uFireDir = noFire;
-    const tiMat = this.mMechTi || T('#525e76', { gloss: 0.66, rimK: 1.42, keep: 0.44 });
+    const tiMat = this.mMechTi || T('#586680', { gloss: 0.68, rimK: 1.44, keep: 0.46 });
     tiMat.uniforms.uFireDir = noFire;
-    const steelMat = this.mMechSteel || T('#8996b0', { gloss: 0.88, rimK: 1.54, keep: 0.60 });
+    const steelMat = this.mMechSteel || T('#909eb8', { gloss: 0.88, rimK: 1.54, keep: 0.62 });
     steelMat.uniforms.uFireDir = noFire;
-    const wingMat = T('#202531', { gloss: 0.16, rimK: 1.12, keep: 0.42, side: THREE.DoubleSide });
-    wingMat.uniforms.uSheen.value = 0.012;
+    const wingMat = T('#1e2432', { gloss: 0.22, rimK: 1.18, keep: 0.44, side: THREE.DoubleSide });
+    wingMat.uniforms.uSheen.value = 0.016;
     wingMat.uniforms.uFireDir = noFire;
-    wingMat.uniforms.uBandLo.value = 0.80;
+    wingMat.uniforms.uBandLo.value = 0.78;
     wingMat.uniforms.uBandHi.value = 0.96;
     const strapMat = T('#1b202b', { gloss: 0.28, rimK: 1.18, keep: 0.34 });
     strapMat.uniforms.uFireDir = noFire;
@@ -1047,16 +1079,18 @@
       P.push({ k: 'tmount', m: rg, v: 0.138, th: Math.PI * 1.5, off: push + 0.019 });
     }
 
-    // 2. TAILORED, STRUCTURED RELAXED-TAPER TECHWEAR TROUSERS (full upper/mid-thigh architecture, crisp long drop to knee cuff!)
+    // 2. STYLISH, CRISP ARCHITECTURAL TECHWEAR TROUSERS (sleek tailored drape cleanly framed INSIDE bold A-line wing-panels!)
     // [u, outside, inside, front, back]
+    // (d19: the C3 sheet's pants are a balloon, fullest just over the knee and gathered hard into it; from the side his were a third
+    // thinner than the sheet's. Front and back +3-5 cm, the fullness moved down to the knee, the gather 1 cm inside the cinch)
     const PANT = [
-      [-0.04, 0.118, 0.104, 0.118, 0.110],
-      [0.08, 0.140, 0.110, 0.132, 0.120],
-      [0.20, 0.152, 0.114, 0.138, 0.126], // structured upper-mid thigh fullness (cool techwear drape, NO bulbous knee-bag!)
-      [0.32, 0.146, 0.110, 0.132, 0.122],
-      [0.40, 0.120, 0.098, 0.112, 0.106], // clean architectural drop toward the machined knee-cinch cuff!
-      [0.450, 0.082, 0.078, 0.082, 0.078], // pinches cleanly INSIDE the knee-cinch compression cuff (ZERO half-buried buckle shard!)
-      [0.485, 0.076, 0.074, 0.076, 0.074],
+      [-0.04, 0.126, 0.110, 0.130, 0.132],
+      [0.08, 0.148, 0.118, 0.148, 0.152],
+      [0.20, 0.160, 0.124, 0.160, 0.166],
+      [0.32, 0.168, 0.126, 0.166, 0.172],
+      [0.40, 0.158, 0.120, 0.156, 0.160],
+      [0.445, 0.090, 0.088, 0.090, 0.088], // gathered 1 cm INSIDE the knee-cinch cuff (ZERO buckle poke)
+      [0.478, 0.086, 0.084, 0.086, 0.084],
     ];
     const pantAt = (u, k) => {
       let i = 0;
@@ -1064,7 +1098,12 @@
       const a = PANT[i], b = PANT[i + 1];
       return lerp(a[k], b[k], clamp01((u - a[0]) / (b[0] - a[0])));
     };
-    const Lth = this.build.th;
+    const Lth = this.build.th, Lleg = this.build.th + this.build.sh;
+    // the trousers' radius in a direction (fc forward, oc outward), as the leg loft's r draws it, pleats at their fullest
+    const pantR = (u, fc, oc) => {
+      const a = pantAt(u, fc > 0 ? 3 : 4), b2 = pantAt(u, oc > 0 ? 1 : 2), p = lerp(2.55, 3.15, sstep(0.08, 0.38, u));
+      return Math.pow(Math.pow(Math.abs(fc) / a, p) + Math.pow(Math.abs(oc) / b2, p), -1 / p) * 1.026;
+    };
 
     for (const side of ['R', 'L']) {
       const lr = LR['leg' + side], outA = side === 'R' ? Math.PI / 2 : -Math.PI / 2, sg = side === 'R' ? 1 : -1;
@@ -1075,7 +1114,7 @@
         ch: 'leg' + side,
         l,
         u0: -0.04,
-        u1: 0.485,
+        u1: 0.478,
         wide: true,
         caps: 'clyde',
         outA,
@@ -1083,61 +1122,65 @@
         r: (u, th) => {
           const x = Math.cos(th), z = sg * Math.sin(th);
           const a = pantAt(u, x > 0 ? 3 : 4), b2 = pantAt(u, z > 0 ? 1 : 2);
-          const p = lerp(2.20, 2.55, sstep(0.08, 0.38, u)); // clean structured fabric drape, zero boxy artifacts!
+          const p = lerp(2.55, 3.15, sstep(0.08, 0.38, u)); // crisp architectural fabric planes (NO round sausage balloons!)
           const box = Math.pow(Math.pow(Math.abs(x) / a, p) + Math.pow(Math.abs(z) / b2, p), -1 / p);
-          const pleat = 0.022 * Math.cos(th * 4 + 0.35 * sg) * sstep(0.12, 0.38, u) * (1 - sstep(0.42, 0.47, u));
+          const pleat = 0.026 * Math.cos(th * 4 + 0.35 * sg) * sstep(0.12, 0.38, u) * (1 - sstep(0.42, 0.47, u));
           return box * (1 + pleat);
         },
       });
 
       const wingAt = { a: 'hp' + side, b: 'kn' + side, ref: 'F' };
 
-      // Sleek Machined Knee-Cinch Compression Cuff + Outer Titanium Magnetic Clasp Buckle (clean positive clearance outside pinched hem!)
-      const cinchY0 = -Lth * 0.925, cinchY1 = -Lth * 0.990;
+      // Sleek Machined Knee-Cinch Compression Cuff + Outer Titanium Magnetic Clasp Buckle (seated cleanly at hem opening — ZERO cloth poke!)
+      const cinchY0 = -Lth * 0.940, cinchY1 = -Lth * 1.005;
       Hard.add(steel, Hard.shell({
         y0: cinchY0,
         y1: cinchY1,
-        r: (v) => lerp(0.089, 0.085, v),
+        r: (v) => lerp(0.098, 0.095, v),
         a0: 0,
         a1: TAU,
-        th: 0.0068,
+        th: 0.0070,
         rows: 2,
         cols: 14,
         bev: 0.0022,
       }), strapMat, wingAt);
-      const bA = boneOut, bR = 0.091;
-      const buckleGeo = new THREE.BoxGeometry(0.012, 0.030, 0.030);
+      const bA = boneOut, bR = 0.101;
+      const buckleGeo = new THREE.BoxGeometry(0.011, 0.030, 0.030);
       buckleGeo.rotateY(bA);
       buckleGeo.translate(Math.sin(bA) * bR, (cinchY0 + cinchY1) * 0.5, Math.cos(bA) * bR);
       Hard.add(steel, buckleGeo, tiMat, wingAt);
       const bTick = new THREE.BoxGeometry(0.0032, 0.014, 0.011);
       bTick.rotateY(bA);
-      bTick.translate(Math.sin(bA) * (bR + 0.0064), (cinchY0 + cinchY1) * 0.5, Math.cos(bA) * (bR + 0.0064));
+      bTick.translate(Math.sin(bA) * (bR + 0.0062), (cinchY0 + cinchY1) * 0.5, Math.cos(bA) * (bR + 0.0062));
       Hard.add(steel, bTick, glowMat, wingAt);
 
-      // FLUSH, INTEGRATED ARCHITECTURAL A-LINE HIP WING-PANELS (zero saddlebag gap, top corner tucked cleanly UNDER the belt!)
-      const aFront = boneOut * 0.34;
-      const aBack = boneOut * 1.24;
+      // BOLD, STYLISH ARCHITECTURAL A-LINE HIP WING-PANELS (flush under belt -> crisp bold outer geometric flare past mid-thigh!)
+      const aFront = boneOut * 0.30;
+      const aBack = boneOut * 1.28;
       const aLo = Math.min(aFront, aBack), aHi = Math.max(aFront, aBack);
       const yTopFn = (u) => {
         const a = lerp(aLo, aHi, u);
         const rearK = clamp01(-Math.cos(a) * 1.15);
-        return lerp(0.080, 0.044, rearK); // tucked cleanly inside the belt waistband!
+        return lerp(0.080, 0.044, rearK); // tucked cleanly flush underneath the belt waistband!
       };
       const yBotFn = (u) => {
         const a = lerp(aLo, aHi, u);
-        const da = Math.abs(wrapAngle(a - boneOut)) / (0.45 * Math.PI * 0.5);
+        const da = Math.abs(wrapAngle(a - boneOut)) / (0.48 * Math.PI * 0.5);
         const outerK = clamp01(1 - da);
-        const edgeY = Math.cos(a) < 0 ? -Lth * 0.42 : -Lth * 0.38;
-        return lerp(edgeY, -Lth * 0.62, Math.pow(outerK, 0.85));
+        const edgeY = Math.cos(a) < 0 ? -Lth * 0.44 : -Lth * 0.40;
+        return lerp(edgeY, -Lth * 0.68, Math.pow(outerK, 0.78)); // bold crisp angled A-line apex!
       };
-      const wingR = (v, a2) => {
-        const da = Math.abs(wrapAngle(a2 - boneOut)) / (0.45 * Math.PI * 0.5);
+      const wingR = (v, a2, u) => {
+        const da = Math.abs(wrapAngle(a2 - boneOut)) / (0.48 * Math.PI * 0.5);
         const outerK = clamp01(1 - da);
-        // Smooth flush radius tucked completely under belt (v=0) flowing seamlessly over the trouser thigh (v=1) -> ZERO back notch!
-        const rTop = lerp(0.082, 0.056, outerK) + Math.max(0, Math.cos(a2)) * 0.022;
-        const rBot = lerp(0.136, 0.160, outerK) - Math.max(0, -Math.cos(a2)) * 0.014;
-        return lerp(rTop, rBot, Math.pow(v, 0.68));
+        // Smooth flush tuck under belt (v=0) flaring decisively OUTWARD past the trouser silhouette (v=1) like draft_C3_wing_panels.jpg!
+        const rTop = lerp(0.090, 0.064, outerK) + Math.max(0, Math.cos(a2)) * 0.024;
+        const rBot = lerp(0.162, 0.206, outerK) - Math.max(0, -Math.cos(a2)) * 0.012;
+        const r0 = lerp(rTop, rBot, Math.pow(v, 0.72));
+        if (u === undefined) return r0;
+        // (the top stays flush under the belt; from a third of the way down it rides 1 cm over the balloon, never inside it)
+        const y = lerp(yTopFn(u), yBotFn(u), v);
+        return lerp(r0, Math.max(r0, pantR(-y / Lleg, Math.cos(a2), Math.sin(a2) * Math.sin(boneOut)) + 0.010), sstep(0.04, 0.34, v));
       };
       Hard.add(steel, buildWingPanel(yTopFn, yBotFn, wingR, aLo, aHi, 0.0075, 8, 12), wingMat, wingAt);
 
@@ -1308,13 +1351,13 @@
       FOOT_X: 0.195,
       HEAVY: 2.0,
     };
-    const CLYDE_C_STANCE = [[0.23, -0.15, 0.26], [-0.20, 0.13, -0.14]];
+    const CLYDE_C_STANCE = [[0.26, -0.15, 0.28], [-0.23, 0.13, -0.16]];
 
     const origCarry = Moves.carry.bind(Moves);
     Moves.carry = function carryWithC(e, o, c) {
       if (!isCEnt(e) || c.mode === 'slide') return origCarry(e, o, c);
       const sw = c.sw || 0, rn = c.rn || 0, v = c.v || 0, air = c.mode === 'air';
-      const b = e.build || {}, La = (b.ua + b.fa) || 0.685, sw0 = b.sw || 0.242, kk = La / 0.685;
+      const b = e.build || {}, La = (b.ua + b.fa) || 0.695, sw0 = b.sw || 0.282, kk = La / 0.695;
       o.eR = 0; o.eL = 0; o.lY = 0; o.lP = 0;
 
       if (air) {
@@ -1329,12 +1372,12 @@
       const swAmp = walkK * lerp(0.58, 1.0, rn);
       const reach = (dx, dz, k) => -(0.05 + Math.sqrt(Math.max(0.015, (k * La) ** 2 - dx * dx - dz * dz)));
 
-      const rx = lerp(0.095, 0.108, rn);
+      const rx = lerp(0.125, 0.118, rn);
       const gz = (lerp(0.155, 0.140, rn) - 0.26 * swAmp * sw) * kk;
       const rk = lerp(0.92, 0.85, rn) + 0.03 * Math.max(0, -sw) * rn;
       this.grip(o, sw0 + rx, reach(rx, gz, rk), gz, lerp(11, 5, rn), lerp(-25, -22 - 9 * sw, rn));
 
-      const lx = lerp(0.116, 0.108, rn) - 0.024 * Math.max(0, sw) * rn;
+      const lx = lerp(0.140, 0.120, rn) - 0.024 * Math.max(0, sw) * rn;
       const fz = (lerp(0.205, 0.120, rn) + 0.36 * swAmp * sw) * kk;
       const lk = lerp(0.87, 0.75, rn) - 0.06 * Math.max(0, sw) * rn;
       const lyBase = reach(lx, fz, lk);
@@ -1405,7 +1448,7 @@
       return origSwap(e, proc);
     };
 
-    // Tall, straight-legged, crisp athletic A-stance for Model Viewer Turnaround (clean natural arm & leg alignment!)
+    // Proud, tall, plumb-vertical heroic turnaround stance (TRUE \ / Alien-X silhouette — shoulders widest, ZERO hunch, ZERO lean-back!)
     if (typeof Viewer !== 'undefined' && typeof Viewer.tick === 'function') {
       const origVTick = Viewer.tick.bind(Viewer);
       Viewer.tick = function viewerTickWithC(dtReal) {
@@ -1413,18 +1456,18 @@
         if (this.motion === 'turn' && Player.hero === 'clyde' && Player.fig?.cC) {
           const q = Player.anim.pose;
           copyPose(VIEW_POSE, q);
-          q.hy = 0.045; // tall straight athletic turnaround legs (NO kinked knees in side profile!)
-          q.lean = 0.008;
-          q.cLean = -0.012;
-          q.hdP = 0.010;
-          q.fRx = 0.165; q.fLx = -0.165;
+          q.hy = 0.048; // tall straight legs with legSoft:0.010 (kn.z ~ 0.03 -> ZERO crouch!)
+          q.lean = 0.002; // plumb vertical spine (hip.z == neck.z == head.z == 0!)
+          q.cLean = -0.006; // subtle proud chest-up poise (ZERO hunch, ZERO backward tilt!)
+          q.hdP = 0.000; // chin dead level & commanding
+          q.fRx = 0.215; q.fLx = -0.215;
           q.fRz = 0.00; q.fLz = 0.00;
-          q.fRa = 0.09; q.fLa = -0.09;
-          // Crisp heroic power-A stance arms: clean negative space between arms & tapered Alien-X waist (ZERO front or back armpit fold!)
-          q.rR = q.rL = 0.395;
-          q.yR = q.yL = -0.694;
-          q.aR = 1.540; q.aL = -1.540;
-          q.eR = 0.06; q.eL = -0.06;
+          q.fRa = 0.20; q.fLa = -0.20;
+          // Commanding \ / power-stance arms: hands tuck cleanly INSIDE the massive ~0.87 m deltoid span, elbows aligned naturally!
+          q.rR = q.rL = 0.445;
+          q.yR = q.yL = -0.700;
+          q.aR = 1.42; q.aL = -1.42;
+          q.eR = 0.02; q.eL = -0.02;
           Player.anim.plant = null;
           if (Player.embodied) Player.embodied.active = false;
           solveRig(Player, Player.J);
