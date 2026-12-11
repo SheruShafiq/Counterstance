@@ -760,6 +760,36 @@ const VeeMove = {
     const c = heavy ? H : L, out = side < 0 ? { ...c, keys: c.keys.map((q) => ({ ...q, p: mirrorPose(q.p) })) } : c;
     return (C[k] = out);
   },
+  // ── the parry bench's throw-down (movement.js startTumble; pass 2): slammed down on her left side and skidding feet first along her line,
+  // the hips a hand off the floor, the left forearm braced and the blade arm out behind; from a rush (k over a half) a tucked forward roll
+  // in the middle of the skid; at the end she gets a hand and a knee under her and pushes up. Her whole pose while it lasts (the legs'
+  // targets too), then 0.18 s eased back into whatever comes next. The skid's length is her speed's (0.55 of it, braking 26 m/s²)
+  TUMBLE: (() => {
+    const SKID = PD({ hy: -0.73, hz: -0.05, lean: -40, roll: -55, yaw: 6, cYaw: -8, hdP: 22, hdY: 10, rR: 0.46, aR: 96, yR: 0.02, bY: 160, bP: 8, bR: 30, rL: 0.4, aL: -96, yL: -0.36, grip: 0, lY: 0, lP: -30, fRx: 0.2, fRz: 0.86, fRy: 0, fLx: -0.06, fLz: 0.62, fLy: 0, sq: 0.94 });
+    const SLAM = PD({ hy: -0.78, lean: -46, roll: -62, hdP: 30, sq: 0.88 }, SKID);
+    const TUCK = PD({ hy: -0.28, hz: 0, lean: 80, roll: 0, yaw: 0, cYaw: 0, hdP: 55, hdY: 0, rR: 0.2, aR: 20, yR: -0.18, bY: 175, bP: 20, rL: 0.2, aL: -20, yL: -0.18, fRx: 0.12, fRz: 0.2, fRy: 0.38, fLx: -0.12, fLz: 0.16, fLy: 0.36, sq: 0.88 }, SKID);
+    const UP = PD({ hy: -0.48, hz: 0.04, lean: 34, roll: -8, yaw: -6, cYaw: 0, hdP: 8, hdY: 0, rR: 0.42, aR: 70, yR: -0.3, bY: 150, bP: -10, rL: 0.34, aL: -40, yL: -0.5, fRx: 0.16, fRz: 0.3, fRy: 0, fLx: -0.15, fLz: -0.24, fLy: 0, sq: 1 }, SKID);
+    return { SKID, SLAM, TUCK, UP };
+  })(),
+  benchTumble(P, p, dt) {
+    if (!this.on(P)) return; const m = this.st(P), T = this.TUMBLE;
+    if (P.state === 'stumble' && P.tumble) {
+      const u = P.stateT, D = P.stumbleDur || 0.75, k = clamp((P.tumble.sp - 9.5) / 21.5, 0, 1), q = m.tumP || (m.tumP = basePose());
+      if (P.tumble.at == null) P.tumble.at = Time.real; const rt = Time.real - P.tumble.at; // (the slam on the real clock: she's driven down through the blow's own hit-pause)
+      lerpPose(T.SLAM, T.SKID, sstep(0.02, 0.12, u), q);
+      if (k > 0.5 && u >= 0.1 && u < 0.36) { const r = (u - 0.1) / 0.26, tk = sstep(0, 0.25, r) * (1 - sstep(0.75, 1, r)); lerpPose(q, T.TUCK, tk, q); q.flip = sstep(0.15, 0.85, r) * Math.PI * 2; } // (a rush: a tucked roll through the middle of the skid)
+      const up = clamp01((u - (D - 0.2)) / 0.2); if (up > 0) lerpPose(q, T.UP, sstep(0, 1, up), q);
+      if (rt < 0.07) lerpPose(p, q, sstep(0, 0.07, rt), p); else copyPose(q, p); // (the first frames: from where the blow found her)
+      m.tumOut = 0.18; m.tumLast = copyPose(p, m.tumLast || {});
+      // where she touches: grit and dust off the hip and the braced forearm while she's still sliding, a few sparks from the blade's tip
+      const v = Math.hypot(P.vx, P.vz);
+      if (v > 1.2 && P.onGround && P.J && !(q.flip > 0.3 && q.flip < 6)) { const n = v * dt * 2.2; for (const j of [P.J.hip, P.J.elL]) if (Math.random() < n) FX.dust(j.x, P.y + 0.03, j.z, 1, { dir: [-P.vx / v, -P.vz / v], speed: 1 + v * 0.12, size: [0.16, 0.34], life: [0.25, 0.5], up: 0.3 });
+        if (Math.random() < v * dt * 0.8) FX.chips(P.J.hip.x, P.y + 0.04, P.J.hip.z, { dir: [-P.vx / v, 0.4, -P.vz / v], n: 2, speed: [1, 2 + v * 0.15], spread: 0.6, cold: true });
+        if (v > 5 && P.J.tip.y < P.y + 0.12 && Math.random() < v * dt * 0.6) FX.burst(P.J.tip.x, P.y + 0.02, P.J.tip.z, 3, { dir: [-P.vx / v, 0.3, -P.vz / v], spread: 0.5, speed: [2, 5], colors: ['#fff', '#ffd9a8'], life: [0.08, 0.2], grav: 14 }); }
+      return;
+    }
+    if (m.tumOut > 0 && m.tumLast) { m.tumOut = Math.max(0, m.tumOut - dt); lerpPose(p, m.tumLast, sstep(0, 0.18, m.tumOut), p); } // (eased out into what she does next)
+  },
   benchOn(P) { const a = P.anim; return !!(P.benchOv && a.overlay === P.benchOv && (a.ovW || 0) > 0.02 && benchParry()); },
   benchTop(P, p) {
     if (!this.on(P) || !this.benchOn(P)) return;

@@ -280,7 +280,7 @@ const Combat = {
     FX.redFlash = H.light.red; FX.chroma = Math.max(FX.chroma, H.light.chroma); FX.floodTo(...H.light.flood); Touch.haptic(H.haptic);
     { const bx = P.x - s.fx, bz = P.z - s.fz, L = Math.hypot(bx, bz) || 1, r = Cam.right(_v1), lat = (bx * r.x + bz * r.z) / L;
       Cam.addTrauma(C.trauma); Cam.kickDir(bx / L, 0, bz / L, C.kick); Cam.tilt(-Math.sign(lat || 1) * C.tilt); Cam.snapKick(lat, C.snap[0], C.snap[1]); P.ribbonKick([bx / L, 0.3, bz / L], 0.12); }
-    FX.ink(P.x, P.y + 1.1, P.z, 18, { dir: [s.x - s.fx, 0.4, s.z - s.fz], spread: 1.2, speed: [2, 6], color: COL.redDeep, accent: COL.red });
+    if (!(benchParry() && P.tumble)) FX.ink(P.x, P.y + 1.1, P.z, 18, { dir: [s.x - s.fx, 0.4, s.z - s.fz], spread: 1.2, speed: [2, 6], color: COL.redDeep, accent: COL.red }); // (the bench's throw-down: her skid's own grit and dust instead, veemove.js benchTumble)
     FX.star(s.x, s.y, s.z, 0.8, { color: COL.red, life: 0.18 });
     Sound.hurt({ pan: 0, big: s.dmg >= H.bigAt });
   },

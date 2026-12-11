@@ -24,7 +24,7 @@ defineHero('vee', {
     : cls === 'shell' ? A.parryCleave : cls === 'bolt' ? A.parryBolt : cls === 'wave' ? A.parryWave
     : pickFrom(dy > 0.4 ? A.parryHighs : dy < -0.45 ? A.parryLows : A.parryMids)),
   moves: (P, proc) => Moves.swapVee(P, proc), // her legs built Clyde's way (moves.js, CS-238; live 2026-10-17)
-  pose: (P, p, dt) => { VeeMove.pose(P, p, dt); VeeFlourish.apply(P, p, dt); VeeMove.finishWalk(P, p); VeeMove.finishLand(P, p, dt); VeeMove.footEase(P, p, dt); VeeMove.benchTop(P, p); },
+  pose: (P, p, dt) => { VeeMove.pose(P, p, dt); VeeFlourish.apply(P, p, dt); VeeMove.finishWalk(P, p); VeeMove.finishLand(P, p, dt); VeeMove.footEase(P, p, dt); VeeMove.benchTop(P, p); if (benchParry()) VeeMove.benchTumble(P, p, dt); },
   ownLand: (P, v, hard) => VeeMove.ownLand(P, v, hard), // (her own landing in place of the shared clips: veemove.js System E)
   chargedCue: () => Sound.coilFull(), // (the coil topped out: her own, in place of the shared chime)
   jumpCue: (e) => Sound.jumpPush(0.3 + 0.35 * Math.min(1, Math.hypot(e.vx, e.vz) / 10.5)), // (her take-off's own: a real push off the concrete, the drive's family, by her speed, jumps round 3)

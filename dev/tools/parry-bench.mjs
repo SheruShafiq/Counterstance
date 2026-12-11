@@ -250,18 +250,21 @@ try {
         if (!want(`tumble_${name}_${view}`)) continue;
         const r = await page.evaluate(({ name, t, ev, view }) => {
           const plan = new Function('f', 'return ' + t.plan); PB.setup(t.st, true); if (t.at) { Player.x = t.at[0]; Player.z = t.at[1]; for (let i = 0; i < 10; i++) PB.step(); }
-          PB.S.cam = view === 'side' ? PB.sideCam : null; let hitAt = -1, sp0 = null, upAt = -1, hp0 = Player.hp, at = null; const sk = [];
+          PB.S.cam = view === 'side' ? PB.sideCam : null; let hitAt = -1, sp0 = null, upAt = -1, hp0 = Player.hp, at = null; const sk = [], joints = [];
           for (let f = 0; f < ev + 110 && f < t.N + 110; f++) {
             if (f === ev + 3) { sp0 = +Math.hypot(Player.vx, Player.vz).toFixed(2); at = { state: Player.state, onGround: Player.onGround, y: +Player.y.toFixed(2) }; if (f >= ev - 25) PB.S.snd = []; Combat.strike(PB.blowAt('light', 10)); }
             PB.keys(hitAt >= 0 ? {} : plan(f)); PB.S.render = f >= ev - 25;
             if (PB.S.render) PB.frame(() => `tumble_${name}  ${view}  ${Player.state}  ${Math.hypot(Player.vx, Player.vz).toFixed(1)} m/s  f${f - ev - 3}`); else PB.step();
             if (hitAt < 0 && Player.state === 'stumble') hitAt = f; if (hitAt >= 0 && upAt < 0 && Player.state !== 'stumble') upAt = f;
             if (hitAt >= 0) sk.push(+Math.hypot(Player.vx, Player.vz).toFixed(2));
+            if (hitAt >= 0 && (upAt < 0 || f < upAt + 12) && Player.J) { const J = Player.J, gy = World.groundAt(Player.x, Player.z, Player.y + 0.5), ks = ['head', 'neck', 'shR', 'shL', 'elR', 'elL', 'haR', 'haL', 'hip', 'hpR', 'hpL', 'knR', 'knL', 'ftR', 'ftL', 'tip'];
+              let lo = 9, low = ''; for (const k2 of ks) if (J[k2].y - gy < lo) { lo = J[k2].y - gy; low = k2; }
+              joints.push({ f: f - hitAt, state: Player.state, sp: +Math.hypot(Player.vx, Player.vz).toFixed(2), air: !Player.onGround, hip: +(J.hip.y - gy).toFixed(3), head: +(J.head.y - gy).toFixed(3), headFwd: +((J.head.x - J.hip.x) * Math.sin(Player.yaw) + (J.head.z - J.hip.z) * Math.cos(Player.yaw)).toFixed(3), lowest: +lo.toFixed(3), lowJoint: low }); }
           }
           PB.S.render = false; PB.S.cam = null;
-          return { speedAtMiss: sp0, atMiss: at, thrown: hitAt >= 0, skidStart: sk[1], groundS: upAt < 0 ? null : +((upAt - hitAt) / 60).toFixed(3), hpLost: hp0 - Player.hp, camDist: +Cam.dist.toFixed(2) };
+          const sl = joints.filter((q) => q.state === 'stumble' && !q.air); return { joints, gate: { frames: joints.length, belowFloor: joints.filter((q) => q.lowest < -0.01).length, lowestM: Math.min(...joints.map((q) => q.lowest)), skidFrames: sl.length, hipUnder045: sl.filter((q) => q.hip < 0.45).length, hipMin: Math.min(...sl.map((q) => q.hip)), headMin: Math.min(...sl.map((q) => q.head)), headMax: Math.max(...sl.map((q) => q.head)) }, speedAtMiss: sp0, atMiss: at, thrown: hitAt >= 0, skidStart: sk[1], groundS: upAt < 0 ? null : +((upAt - hitAt) / 60).toFixed(3), hpLost: hp0 - Player.hp, camDist: +Cam.dist.toFixed(2) };
         }, { name, t: TAKES[take], ev, view });
-        await save(`tumble_${name}_${view}`); console.log('  ', name, view, JSON.stringify(r));
+        await save(`tumble_${name}_${view}`); if (view === 'side') fs.writeFileSync(path.join(OUT, `tumble_${name}.json`), JSON.stringify(r, null, 1)); { const { joints, ...rest } = r; console.log('  ', name, view, JSON.stringify(rest)); }
       }
     }
   }
