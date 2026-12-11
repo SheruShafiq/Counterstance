@@ -1,12 +1,13 @@
 // Clyde C turnaround pose probe (RTX 4090): render several pose overrides side by side, front / 3/4 / side, on the neutral sheet.
 // Usage: node dev/tools/pose-probe-clyde.mjs <tag> <variants.json>
 //   variants.json: [{ "label": "A", "pose": { "rR": 0.3, "aR": 1.4, ... } }, ...]  (pose keys are Player.anim.pose's, radians;
-//   an empty pose is the turnaround as js/dress-clyde.js sets it). Writes scratch/clyde_redesign/probe_<tag>.png
+//   an empty pose is the turnaround as js/dress-clyde.js sets it; "hand": -1 flat .. 0 relaxed .. 1 fist). Writes scratch/clyde_redesign/probe_<tag>.png
 import '../../dev/tools/hide-windows.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { open, ROOT } from '../headless.mjs';
 
+const LOOK = process.env.CLOOK || 'C'; // (CLOOK=X: the body study)
 const TAG = process.argv[2] || 'p1';
 const VARIANTS = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const OUT = path.join(ROOT, 'scratch', 'clyde_redesign', `probe_${TAG}.png`);
@@ -20,8 +21,8 @@ page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0
 page.on('pageerror', (e) => errs.push('PAGEERR: ' + e.message));
 try {
   await page.waitForFunction(() => typeof Menu !== 'undefined' && Menu.ready && Game.state === 'play' && window.WGPU && WGPU.ready, null, { timeout: 60000 });
-  await page.evaluate(({ SPAN, FOV }) => {
-    Variant.set('cLook', 'C');
+  await page.evaluate(({ SPAN, FOV, LOOK }) => {
+    Variant.set('cLook', LOOK);
     Game.startPlayground(0);
     Loading.hide();
     for (const id of ['loadveil', 'title3', 'hud']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
@@ -41,6 +42,7 @@ try {
       if (Viewer.motion === 'turn') Player.anim.plant = null;
       vt(dt);
       if (window.__ov) { Object.assign(Player.anim.pose, window.__ov); solveRig(Player, Player.J); }
+      if (window.__hand != null) Player.handPose = [window.__hand, window.__hand];
       const rad = (window.__deg * Math.PI) / 180, s = Viewer.saved, c = R.camera;
       c.fov = FOV; c.updateProjectionMatrix();
       const ty = SPAN / 2 - 0.08, dist = (SPAN / 2) / Math.tan((FOV / 2) * Math.PI / 180), yaw = Viewer.heroYaw + rad;
@@ -50,18 +52,19 @@ try {
     };
     window.__step = (n) => { for (let i = 0; i < n; i++) { Viewer.tick(1 / 60); Game.drawScene(1 / 60); } };
     window.__step(60);
-  }, { SPAN, FOV });
+  }, { SPAN, FOV, LOOK });
 
   const tiles = [];
   for (const [al, deg] of ANGLES) {
     for (const v of VARIANTS) {
-      const J = await page.evaluate(({ pose, deg }) => {
+      const J = await page.evaluate(({ pose, hand, deg }) => {
         window.__ov = Object.keys(pose).length ? pose : null;
+        window.__hand = hand ?? null;
         window.__deg = deg;
-        window.__step(4);
+        window.__step(12);
         const J = Player.J, P = Player, y = Viewer.y0, r = (k) => [+(J[k].x - P.x).toFixed(3), +(J[k].y - y).toFixed(3), +(J[k].z - P.z).toFixed(3)];
         return { elR: r('elR'), haR: r('haR'), shR: r('shR'), knR: r('knR'), ftR: r('ftR'), ftL: r('ftL'), hip: r('hip') };
-      }, { pose: v.pose, deg });
+      }, { pose: v.pose, hand: v.hand, deg });
       if (deg === 0) console.log(v.label, JSON.stringify(J));
       const buf = await page.screenshot({ type: 'png' });
       tiles.push({ label: `${v.label} · ${al}`, b64: buf.toString('base64') });
@@ -82,7 +85,7 @@ try {
       ctx.fillStyle = '#eef2fa'; ctx.font = 'bold 10px monospace'; ctx.fillText(tiles[i].label, x + 8, y + ch - 8);
     }
     return cv.toDataURL('image/png').split(',')[1];
-  }, { tiles, cols, cw, ch, hdr: `DRAFT POSE PROBE ${TAG.toUpperCase()} — CLYDE C` });
+  }, { tiles, cols, cw, ch, hdr: `DRAFT POSE PROBE ${TAG.toUpperCase()} — CLYDE ${LOOK}` });
   fs.writeFileSync(OUT, Buffer.from(b64, 'base64'));
   console.log('Wrote', OUT, 'Errors:', errs.length, errs.slice(0, 5).join(' | '));
 } finally {

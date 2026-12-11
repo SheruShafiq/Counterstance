@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { open, ROOT } from '../headless.mjs';
 
+const LOOK = process.env.CLOOK || 'C'; // (CLOOK=X: the body study)
 const TAG = process.argv[2] || 'd2';
 const OUT = path.join(ROOT, 'scratch', 'clyde_redesign', `cap_${TAG}`);
 fs.mkdirSync(OUT, { recursive: true });
@@ -57,8 +58,8 @@ async function composeGrid(tiles, cols, cellW, cellH, outPath, headerText = '') 
 try {
   await page.waitForFunction(() => typeof Menu !== 'undefined' && Menu.ready && Game.state === 'play' && window.WGPU && WGPU.ready, null, { timeout: 60000 });
 
-  const initInfo = await page.evaluate(async ({ SPAN, FOV, SPAN_TOP }) => {
-    Variant.set('cLook', 'C');
+  const initInfo = await page.evaluate(async ({ SPAN, FOV, SPAN_TOP, LOOK }) => {
+    Variant.set('cLook', LOOK);
     Game.startPlayground(0);
     Loading.hide();
     for (const id of ['loadveil', 'title3', 'hud']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
@@ -125,7 +126,7 @@ try {
       if (J[k]) marks[k] = [+(J[k].x - P.x).toFixed(3), +(J[k].y - y).toFixed(3), +(J[k].z - P.z).toFixed(3)];
     }
     return marks;
-  }, { SPAN, FOV, SPAN_TOP });
+  }, { SPAN, FOV, SPAN_TOP, LOOK });
 
   fs.writeFileSync(path.join(OUT, 'marks.json'), JSON.stringify({ marks: initInfo, W, H: Hh, SPAN, FOV, SPAN_TOP }, null, 2));
   console.log('INIT MARKS:', JSON.stringify(initInfo));

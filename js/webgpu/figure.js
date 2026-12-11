@@ -7,7 +7,7 @@
 // The sums are in the old picture's units, where 1 is white on screen, and are scaled at the end by the camera's white
 // (Light.whiteNode), as every unlit thing of the old game is (boot.js).
 import * as T from 'three/webgpu';
-import { Fn, If, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, cameraProjectionMatrix, modelViewMatrix, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize, positionGeometry, positionLocal, normalWorld, time } from 'three/tsl';
+import { Fn, If, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, cameraProjectionMatrix, modelViewMatrix, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize, cross, positionGeometry, positionLocal, normalWorld, time } from 'three/tsl';
 import { Light } from './light.js';
 
 // the club slice's figure law (?slice=club, 2026-11-28; dev/targets/club_fight_close.jpg): every enemy a Taken shade, smooth slate-charcoal
@@ -109,7 +109,10 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
       let alb = r('uAlbedo', 'color', vec3(0.53)), sheen = both('uSheen', 0);
       const fabric = cast ? attribute('aCol', 'vec3') : null; if (fabric) { alb = alb.mul(fabric); if (geo && geo.getAttribute('aFinish')) sheen = sheen.add(attribute('aFinish', 'float')); } // (a finish only where the cast's geometry carries one)
       let albCol = alb; if (rootK !== null) { const root = smoothstep(0.78, 1, uv().y); albCol = mix(alb, r('uScalp', 'color', alb), root); sheen = sheen.add(root.mul(rootK)); }
-      if (sheet) { const q = max(nv, 0).mul(max(nv, 0)); band = float(1).sub(smoothstep(0.75, 2, q.div(max(fwidth(q), 1e-5)))); } // (the sheet's narrow contour: about a pixel and a half wide at any distance)
+      // (uSheetW, only on a material that carries it (Clyde's body study X, js/dress-clyde.js): the contour widened into side planes, white on
+      // the share uSheetW of each form that turns sideways from the eye (the normal along the view's horizontal right), edged crisp; a slope
+      // facing up or down stays dark, as the panels on the reference sheets do. Every other material's graph is unchanged)
+      if (sheet) { const q = max(nv, 0).mul(max(nv, 0)); band = float(1).sub(smoothstep(0.75, 2, q.div(max(fwidth(q), 1e-5)))); if (U.uSheetW) { const side = abs(dot(n, normalize(cross(vec3(0, 1, 0), V).add(vec3(1e-4, 0, 0))))), lo = float(1).sub(f('uSheetW', 0)); band = max(band, smoothstep(lo, lo.add(0.03), side)); } } // (the sheet's narrow contour: about a pixel and a half wide at any distance)
       else { const lo = bLo.add(bSide.mul(float(1).sub(moon)).mul(0.45)); band = smoothstep(lo, lo.add(bHi.sub(bLo)), edge).mul(top); } // (bandSide: the suits' rim wide on the lit side, tapering to points on the far one)
       col = mix(base, albCol, f('uHint', 0).add(f('uKeep', 0))).mul(moon.mul(0.4).add(0.8)); // the dark, with a breath of the colour
       const l = dot(alb, vec3(0.3, 0.59, 0.11)), rimA = alb.mul(max(l, 0.25).div(max(l, 0.001))).mul(1.7).add(0.04), rimK = rimI.mul(f('uRimB', 1)).mul(band), tint = f('uTint', 1);
