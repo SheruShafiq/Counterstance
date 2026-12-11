@@ -43,6 +43,11 @@ const Deflect = {
     // (the parry bench: the world never stops for her deflect, only the attacker's blade does, 35-65 ms; the camera's kick is on the real clock)
     const bench = !by && benchParry() && (cls === 'light' || cls === 'medium' || cls === 'heavy') && !s.ground, heavyB = bench && cls === 'heavy';
     const stop = bench ? (t) => { if (s.src && s.src.freezeFor) s.src.freezeFor(clamp(t, 0.035, 0.065)); } : freeze;
+    // (the bench, on the move: the sparks and the arc where her blade meets it, in front of her on the blow's side, carried along with her
+    // for their first frames; no colour frame, wash or blur over the middle of the screen, an edge flash instead; nothing on the ground in the air)
+    const sp0 = Math.hypot(P.vx, P.vz), carry = bench && P === Player && (sp0 > 3 || !P.onGround), grounded = !bench || P.onGround;
+    const n0 = FX.list.length;
+    if (carry) { const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), sd = P.benchSide || 1, rx = -fz * sd, rz = fx * sd; x = P.x + fx * 0.6 + rx * 0.42; y = P.y + 1.15; z = P.z + fz * 0.6 + rz * 0.42; }
     const R = HITS.parry[cls] || HITS.parry.light, C = R.camera; // (its answers by what it answered: the per-hit table, hits.js)
     switch (cls) {
       case 'light': {
@@ -60,21 +65,21 @@ const Deflect = {
         FX.weld(x, y, z, 105, { dir: back, spread: 1.2, speed: [3, 11] });
         FX.impactLines(x, y, z, { n: 7, len: [0.4, 1.1], dir: [-ix, -iy, -iz], spread: 1.1, life: 0.1, r0: 0.15 });
         FX.shockwave(x, y, z, 0.9, 1.6); FX.chroma = Math.max(FX.chroma, 0.6);
-        for (const f of [P.J.ftL, P.J.ftR]) FX.slashLine(f.x, P.y + 0.03, f.z, f.x + ix * 0.9, P.y + 0.03, f.z + iz * 0.9, { color: '#ffb35a', width: 0.025, life: 0.45 });
+        if (grounded) for (const f of [P.J.ftL, P.J.ftR]) FX.slashLine(f.x, P.y + 0.03, f.z, f.x + ix * 0.9, P.y + 0.03, f.z + iz * 0.9, { color: '#ffb35a', width: 0.025, life: 0.45 });
         kick(C.kick); Cam.punchZoom(C.zoom[0]); Cam.addTrauma(C.trauma);
         Sound.parryMedium({ pan, tier, body });
         break;
       }
       case 'heavy': { // silence, a colour frame, then the whole weight of it
-        stop(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key); Cam.punchZoom(C.zoom[0]); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
-        FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440', cut: 'parry', mine: P === Player });
-        clash(x, y, z, R.clash, accent); FX.clashWash(x, y, z, own ? 0.75 : 1.5); // (the films' bloom: a heavy parry's only, FB-1014)
+        stop(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key); Cam.punchZoom(C.zoom[0]); if (!bench) FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark (the bench: none, they crossed the middle of the frame)
+        if (bench) FX.edgeFlash(0.5, '#fff2dc'); else FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440', cut: 'parry', mine: P === Player });
+        clash(x, y, z, R.clash, accent); if (!bench) FX.clashWash(x, y, z, own ? 0.75 : 1.5); // (the films' bloom: a heavy parry's only, FB-1014)
         FX.weld(x, y, z, heavyB ? 230 : 150, { dir: back, spread: heavyB ? 1.75 : 1.2, speed: heavyB ? [4, 16] : [3, 13] }); // (the bench: the same sparks, a wider fan)
-        FX.shockwave(x, y, z, 1.3, 1.5); FX.chroma = Math.max(FX.chroma, 1); FX.zoomBlur(x, y, z, 0.25);
+        FX.shockwave(x, y, z, 1.3, 1.5); FX.chroma = Math.max(FX.chroma, 1); if (!bench) FX.zoomBlur(x, y, z, 0.25);
         FX.impactLines(x, y, z, { n: 12, len: [0.8, 2.2], life: 0.14, r0: 0.3 });
-        P.groundCracks(P.x, P.y, P.z, 6, 1.9, { color: COL.gold, width: 0.04 });
+        if (grounded) { P.groundCracks(P.x, P.y, P.z, 6, 1.9, { color: COL.gold, width: 0.04 });
         FX.dust(P.x, P.y, P.z, 14, { dir: [ix, iz], speed: 4, size: [0.3, 0.7] });
-        FX.ring(P.x, P.y + 0.02, P.z, 0.3, 3.2, { color: accent, life: 0.4, thick: 0.05, ground: true });
+        FX.ring(P.x, P.y + 0.02, P.z, 0.3, 3.2, { color: accent, life: 0.4, thick: 0.05, ground: true }); }
         kick(heavyB ? C.kick * 1.6 : C.kick); Cam.punchZoom(C.zoom[1]); Cam.addTrauma(heavyB ? C.trauma * 1.4 : C.trauma); P.squash(0.86);
         Sound.parryHeavy({ pan, tier, body });
         if (Combat.streak >= 5) Beat.fire('catch', P, { x, y, z, body }); // a serious beat (beats.js): pressed or carried, the same path (rule 1)
@@ -135,6 +140,13 @@ const Deflect = {
         break;
       }
     }
+    if (bench && P === Player) { // the blade's arc: from behind the blow's side, forward through the contact, out across her front (the heavy wider, tilted high to low)
+      const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), sd = P.benchSide || 1, ex = -fz * sd, ez = fx * sd, th = 0.5, hv = cls === 'heavy', ty = hv ? 0.45 : 0.08;
+      const u = [ex * Math.cos(th) - fx * Math.sin(th), ty, ez * Math.cos(th) - fz * Math.sin(th)], v = [ex * Math.sin(th) + fx * Math.cos(th), -ty * 0.6, ez * Math.sin(th) + fz * Math.cos(th)];
+      for (const q of [u, v]) { const l = Math.hypot(q[0], q[1], q[2]); q[0] /= l; q[1] /= l; q[2] /= l; }
+      FX.crescent([P.x + fx * 0.1, P.y + 1.15, P.z + fz * 0.1], u, v, hv ? 1.2 : 1.05, th + Math.PI / 2 + (hv ? 1.0 : 0.35), { w: hv ? 0.7 : 0.45, sweep: 0.03, tint: '#ffffff', vel: carry ? [P.vx, P.vy, P.vz] : null });
+    }
+    if (carry) { for (let i = n0; i < FX.list.length; i++) { const q = FX.list[i]; if (q.slash || q.x1 !== undefined) continue; q.vx = (q.vx || 0) + P.vx; q.vy = (q.vy || 0) + P.vy; q.vz = (q.vz || 0) + P.vz; if (!q.weld && !q.drag) q.drag = 4; } } // (carried with her, the drag letting them fall behind after a few frames)
     if (own && !by) own(P, s, cls, { x, y, z, ix, iy, iz, pan, tier, accent, first }); // the hero's own layer (Clyde's limbs: clyde.js Limbs.deflect; it poses the hero, so never a body's)
   },
 

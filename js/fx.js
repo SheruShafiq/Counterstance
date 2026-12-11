@@ -333,6 +333,7 @@ const FX = {
     if (i >= LightRig.flashI) { LightRig.flashPos.set(x, y, z); LightRig.flashColor.set(color); }
     LightRig.flashI = Math.max(LightRig.flashI, i);
   },
+  edgeFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.edge = Math.max(this.edge || 0, a); this.edgeColor = color; }, // (the frame's edges only, never its middle: the parry bench's heavy deflect; js/webgpu/screen.js)
   screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
   impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = crand(-0.6, 0.6), chain = false, style = 'burst', cut = null, mine = true, fit = null } = {}) { // style: burst (radial, the parry's) · cut · drop · ring
     if (!Settings.get('inkFrames')) return;
@@ -394,12 +395,12 @@ const FX = {
   // v the way it sweeps (both unit, perpendicular); r the radius; a the angle swept (radians); w the thickness at its middle.
   // It draws itself in over `sweep` seconds, then hangs and fades. Kept in FX.arcs and drawn as streaks each frame (sync).
   arcs: [],
-  crescent(c, u, v, r, a, { w = 0.5, sweep = 0.06, tint = '#ffffff', alpha = 1 } = {}) {
+  crescent(c, u, v, r, a, { w = 0.5, sweep = 0.06, tint = '#ffffff', alpha = 1, vel = null } = {}) { // (vel: it rides along with a body for its life, the parry bench's)
     alpha *= Settings.get('motionFx') > 0 ? 1 : 0.6; if (this.arcs.length > 12) this.arcs.shift();
     // (Combat Gods, standard 5, Remake 4:02+06: a smear is a solid white crescent from the hilt, 1 to 3 frames, then gone: the arc filled
     // in from the pivot to the tip, brightest at its edge, drawn in over one of the film's frames and held for the rest, no long fade.
     // Built in 2026-10-18 with the cut's trail, FB-975; before, a red-rimmed crescent that hung about 7 frames)
-    this.arcs.push({ c: [...c], u: [...u], v: [...v], r, a, w, life: CG.SMEAR, max: CG.SMEAR, sweep: Math.min(sweep, CG.SMEAR_IN), tint, alpha, t: 0 });
+    this.arcs.push({ c: [...c], u: [...u], v: [...v], r, a, w, life: CG.SMEAR, max: CG.SMEAR, sweep: Math.min(sweep, CG.SMEAR_IN), tint, alpha, t: 0, vel });
   },
   drawArcs() {
     const n = 26, pt = (C, k, ang, rr) => [C.c[0] + (C.u[0] * Math.cos(ang) + C.v[0] * Math.sin(ang)) * rr, C.c[1] + (C.u[1] * Math.cos(ang) + C.v[1] * Math.sin(ang)) * rr, C.c[2] + (C.u[2] * Math.cos(ang) + C.v[2] * Math.sin(ang)) * rr];
@@ -495,7 +496,7 @@ const FX = {
     }
     if (KQ.length) { for (const k of KQ) if (L.length < 2600) L.push(k); KQ.length = 0; } // (a split's children, after the loop (it swaps and pops); refused past the cap, the parent gone all the same)
     for (let i = this.forces.length - 1; i >= 0; i--) if ((this.forces[i].life -= dt) <= 0) this.forces.splice(i, 1);
-    for (let i = this.arcs.length - 1; i >= 0; i--) { const C = this.arcs[i]; C.t += dt; if (C.t > C.sweep) C.life -= dt; if (C.life <= 0) this.arcs.splice(i, 1); }
+    for (let i = this.arcs.length - 1; i >= 0; i--) { const C = this.arcs[i]; C.t += dt; if (C.vel) { C.c[0] += C.vel[0] * dt; C.c[1] += C.vel[1] * dt; C.c[2] += C.vel[2] * dt; } if (C.t > C.sweep) C.life -= dt; if (C.life <= 0) this.arcs.splice(i, 1); }
     for (let i = this.ghosts.length - 1; i >= 0; i--) { const g = this.ghosts[i]; g.life -= dt; g.alpha = g.a0 * Math.max(0, g.life / g.max); if (g.life <= 0) this.ghosts.splice(i, 1); }
     // the sparks are a light: it follows them down and dims as they cool
     if (dt > 0) { if (heat > 0.05) { this.sparkPos.set(hx / heat, hy / heat, hz / heat); this.sparkI = Math.min(1.3, heat * 0.018); } else this.sparkI = 0; }
@@ -525,7 +526,7 @@ const FX = {
   // Real-time half: decays that must run every frame, frozen or not.
   realTick(dtReal) {
     Decals.update(dtReal); if (typeof Impact !== 'undefined') Impact.update(dtReal); if (typeof Shafts !== 'undefined') Shafts.update(dtReal);
-    this.flash = Math.max(0, this.flash - dtReal * 4);
+    this.flash = Math.max(0, this.flash - dtReal * 4); if (this.edge) this.edge = Math.max(0, this.edge - dtReal * 10);
     this.redFlash = Math.max(0, this.redFlash - dtReal * 2.5);
     this.chroma = Math.max(0, this.chroma - dtReal * 3);
     LightRig.flashI = Math.max(0, LightRig.flashI - dtReal * 9);

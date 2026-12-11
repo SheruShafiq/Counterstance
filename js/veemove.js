@@ -738,10 +738,32 @@ const VeeMove = {
   // ── the parry bench's upper body (Variant 'parry' B; player.js benchDeflect): a press or a deflect over her movement leaves her legs and hips
   // to it (the air, the dash, the slide, the wall run, the dive draw on), then lays the parry's arms, chest and head on top, last, the chest
   // and head turned toward the blow (her heading kept) and the contact frame held 33 ms (50 ms for a heavy)
+  // her deflect while she moves (pass 2, 2026-12-11): the blade swept forward across her path to the blow's side, from behind it, through the
+  // contact in front of her, out the far side. Light: a fast one-handed flick, the free arm flung back. Heavy: both hands, wound high over the
+  // shoulder, a much bigger diagonal cross held 50 ms at contact. A blow on her left takes the backhand (the mirror). hit: the contact key
+  benchSweep(heavy, side) {
+    const k = (heavy ? 'h' : 'l') + (side < 0 ? 'L' : 'R'), C = this._sweeps || (this._sweeps = {}); if (C[k]) return C[k];
+    const L = clip(0.3, [
+      K(0.016, PD({ cYaw: 18, hdY: 8, rR: 0.34, aR: 108, yR: -0.2, bY: 152, bP: 10, bR: 80, rL: 0.3, aL: -40, yL: -0.4, grip: 0, lY: 0, lP: -30 }), 'outQuad'),
+      K(0.04, PD({ cYaw: -6, hdY: 16, rR: 0.62, aR: 12, yR: -0.1, bY: 30, bP: -4, bR: 80, rL: 0.32, aL: -72, yL: -0.28, grip: 0, lY: 0, lP: -30 }), 'snap', 1),
+      K(0.12, PD({ cYaw: -20, hdY: 6, rR: 0.52, aR: -50, yR: -0.14, bY: -98, bP: 8, bR: 80, rL: 0.32, aL: -86, yL: -0.3, grip: 0, lY: 0, lP: -30 }), 'outQuad', 0.5),
+      K(0.3, PD({ cYaw: -10, hdY: 0, rR: 0.42, aR: -30, yR: -0.3, bY: -60, bP: 0, bR: 60, rL: 0.3, aL: -60, yL: -0.4, grip: 0, lY: 0, lP: -30 }), 'inOutSine'),
+    ]);
+    L.hit = 0.04;
+    const H = clip(0.42, [
+      K(0.02, PD({ cYaw: 36, hdY: -6, hdP: -6, rR: 0.24, aR: 62, yR: 0.26, bY: 166, bP: 50, bR: 30, rL: 0.24, aL: 46, yL: 0.22, grip: 1, lY: 0, lP: -30 }), 'outQuad'),
+      K(0.05, PD({ cYaw: -4, hdY: 10, hdP: 6, rR: 0.54, aR: 8, yR: -0.02, bY: 30, bP: 34, bR: 30, rL: 0.48, aL: 4, yL: -0.04, grip: 1, lY: 0, lP: -30 }), 'snap', 1),
+      K(0.17, PD({ cYaw: -40, hdY: 4, hdP: 10, rR: 0.56, aR: -64, yR: -0.36, bY: -122, bP: -22, bR: 30, rL: 0.48, aL: -52, yL: -0.38, grip: 1, lY: 0, lP: -30 }), 'outQuad', 0.5),
+      K(0.42, PD({ cYaw: -20, hdY: 0, hdP: 4, rR: 0.44, aR: -40, yR: -0.36, bY: -80, bP: -10, bR: 20, rL: 0.4, aL: -40, yL: -0.4, grip: 0.7, lY: 0, lP: -30 }), 'inOutSine'),
+    ]);
+    H.hit = 0.05;
+    const c = heavy ? H : L, out = side < 0 ? { ...c, keys: c.keys.map((q) => ({ ...q, p: mirrorPose(q.p) })) } : c;
+    return (C[k] = out);
+  },
   benchOn(P) { const a = P.anim; return !!(P.benchOv && a.overlay === P.benchOv && (a.ovW || 0) > 0.02 && benchParry()); },
   benchTop(P, p) {
     if (!this.on(P) || !this.benchOn(P)) return;
-    const a = P.anim, ov = a.overlay, k0 = ov.keys[0].t, held = P.time - (P.benchAt ?? -9) < 1 ? P.benchHold || 0 : 0;
+    const a = P.anim, ov = a.overlay, k0 = ov.hit ?? ov.keys[0].t, held = P.time - (P.benchAt ?? -9) < 1 ? P.benchHold || 0 : 0;
     const t = a.ovT <= k0 ? a.ovT : a.ovT < k0 + held ? k0 : a.ovT - held;
     const T = this._benchT || (this._benchT = basePose()); Animator.evalClip(ov, Math.min(t, ov.dur), a.ovStart, T, a.cvOv);
     const aim = P.benchAim || 0; if (aim) { T.cYaw = (T.cYaw || 0) + aim * 0.6; T.hdY = (T.hdY || 0) + aim * 0.3; }

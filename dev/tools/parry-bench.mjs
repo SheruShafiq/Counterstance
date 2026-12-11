@@ -13,8 +13,9 @@ import fs from 'node:fs'; import path from 'node:path'; import { spawn, execFile
 if (SOFTWARE) throw Error('A hardware adapter is required');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
 const WHAT = (argv.find((a, i) => !a.startsWith('--') && !(i && argv[i - 1].startsWith('--'))) || 'speed,input,film').split(',');
-const OUT = path.resolve(ROOT, opt('--out', path.join('scratch', 'parry_bench'))), FILM = path.join(OUT, 'film'); fs.mkdirSync(FILM, { recursive: true });
-const MINE = ['js/variant.js', 'js/combat.js', 'js/player.js', 'js/movement.js', 'js/deflect.js', 'js/veemove.js', 'js/vee.js', 'js/enemies.js', 'js/audio.js', 'js/playground.js'];
+const OUT = path.resolve(ROOT, opt('--out', path.join('scratch', 'parry_bench'))), FILM = path.join(OUT, opt('--film', 'film')); // (--film film2: a later pass's films beside the first's)
+const FILMS = process.env.FILMS ? new RegExp(process.env.FILMS) : null, want = (n) => !FILMS || FILMS.test(n); // (FILMS=<regex>: only the films whose names match) fs.mkdirSync(FILM, { recursive: true });
+const MINE = ['js/variant.js', 'js/combat.js', 'js/player.js', 'js/movement.js', 'js/deflect.js', 'js/veemove.js', 'js/vee.js', 'js/enemies.js', 'js/audio.js', 'js/playground.js', 'js/fx.js', 'js/webgpu/screen.js'];
 const W = 960, H = 540;
 const ff = (args) => new Promise((res) => { const p = spawn('ffmpeg', ['-y', '-loglevel', 'error', ...args]); p.on('close', res); });
 const run = await open({ path: '/#playground/1', w: W, h: H, gpu: true, wait: false, seed: 77 });
@@ -70,7 +71,7 @@ try {
         depth++; try { return fn.apply(this, a); } finally { depth--; }
       };
     }
-    const frame = (txt) => { if (S.render) S.snd = []; step(); if (S.render) { S.frames.push(grab(txt())); S.sndFrames.push(S.snd); S.snd = null; } };
+    const frame = (txt) => { if (S.render) S.snd = S.snd || []; step(); if (S.render) { S.frames.push(grab(txt())); S.sndFrames.push(S.snd); S.snd = null; } };
     // a side camera that rides along with her (the speed takes' film camera)
     const sideCam = () => { const P = Player, sp = Math.hypot(P.vx, P.vz), fx = sp > 0.5 ? P.vx / sp : Math.sin(P.yaw), fz = sp > 0.5 ? P.vz / sp : Math.cos(P.yaw); return { p: [P.x + fz * 3.9 - fx * 0.8, P.y + 1.2, P.z - fx * 3.9 - fz * 0.8], at: [P.x + fx * 0.5, P.y + 0.95, P.z + fz * 0.5], fov: 50 }; };
     // the sprint past the cross: hit 1 short of her, hit 2 lands as she passes (a miss at speed: thrown down), a press 0.20 s into the tumble,
@@ -92,7 +93,7 @@ try {
       }
       PB.S.render = false;
       return { speedAtHit: hitSpeed, tumbled: tumbleAt >= 0, pressSInto: pressT == null ? null : +pressT.toFixed(3), parried: Combat.stats.parries - p0, hpLost: hp0 - Player.hp, upAtFrame: upAt, tumbleAtFrame: tumbleAt, stateAfter: Player.state, log: log.filter((q, i) => i % 3 === 0 || (tumbleAt >= 0 && Math.abs(q[0] - tumbleAt) < 30)) }; };
-    window.PB = { S, step, setup, keys, snap, blowAt, frame, key, sideCam, tumbleCross,
+    window.PB = { S, step, setup, keys, snap, blowAt, frame, key, sideCam, tumbleCross, grab,
       async take() { const f = await Promise.all(S.frames), snd = S.sndFrames; S.frames = []; S.sndFrames = []; return { f, snd }; },
       // the logged calls replayed through the game's own graph and master, offline (Sound._renderTimeline), as the 1x clip's track
       async audio(snd) { Sound.init(); Settings.set('bakeSfx', false); Sound._deepOffline = true; let seed = 12345; const r0 = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
@@ -104,7 +105,7 @@ try {
     b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40);
     for (let i = 0; i < n; i++) { b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(L[i] * 32767))), 44 + i * 4); b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(R[i] * 32767))), 46 + i * 4); }
     fs.writeFileSync(file, b); };
-  const save = async (name) => { const { f: fr, snd } = await page.evaluate(() => PB.take()); if (!fr.length) return; const d = path.join(FILM, name); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
+  const save = async (name) => { const { f: fr, snd } = await page.evaluate(() => PB.take()); if (!fr.length || (FILMS && !FILMS.test(name))) return; const d = path.join(FILM, name); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
     fr.forEach((b, i) => fs.writeFileSync(path.join(d, String(i).padStart(4, '0') + '.jpg'), Buffer.from(b, 'base64')));
     const src = path.join(d, '%04d.jpg'), base = path.join(FILM, name);
     let a = null; if (snd.some((c) => c.length)) { a = await page.evaluate((snd) => PB.audio(snd), snd); wav(base + '.wav', a.L, a.R, a.rate); }
@@ -129,7 +130,7 @@ try {
     PB.S.render = film; PB.S.cam = film ? (() => { const P = Player, sp = Math.hypot(P.vx, P.vz), fx = sp > 0.5 ? P.vx / sp : Math.sin(P.yaw), fz = sp > 0.5 ? P.vz / sp : Math.cos(P.yaw); return { p: [P.x + fz * 3.9 - fx * 0.8, P.y + 1.2, P.z - fx * 3.9 - fz * 0.8], at: [P.x + fx * 0.5, P.y + 0.95, P.z + fz * 0.5], fov: 50 }; }) : null;
     for (let f = 0; f < t.N; f++) {
       if (ev >= 0 && f === ev) Input.press('parry');
-      if (ev >= 0 && f === ev + 3) { blow = PB.blowAt(cls === 'heavy' ? 'heavy' : 'light', cls === 'heavy' ? 28 : 10); res = Combat.strike(blow); }
+      if (ev >= 0 && f === ev + 3) { blow = PB.blowAt(cls === 'heavy' ? 'heavy' : 'light', cls === 'heavy' ? 28 : 10); if (film) PB.S.snd = []; res = Combat.strike(blow); } // (its sound in the next frame's log: the strike is answered here, outside the step)
       PB.keys(plan(f));
       const keep = !film || (f >= ev - 25 && f < ev + 45);
       if (keep && film) PB.frame(() => `${name}  ${Variant.label('parry')}  ${Player.state}  ${Math.hypot(Player.vx, Player.vz).toFixed(1)} m/s  f${f - ev - 3}`); else PB.step();
@@ -151,7 +152,7 @@ try {
       speed[name] = { ev };
       for (const [cls, bench] of [['light', true], ['heavy', true], ['light', false]]) {
         if (!WHAT.includes('speed') && !bench) continue;
-        const film = WHAT.includes('film') && bench && ['slide', 'wallrun', 'dash', 'air'].includes(name);
+        const film = WHAT.includes('film') && bench && ['slide', 'wallrun', 'dash', 'air'].includes(name) && want(`deflect_over_${name}_${cls}`);
         const r = await takeRun(name, t, bench, ev, cls, film); if (film) await save(`deflect_over_${name}_${cls}`);
         const c0 = ctrl.log[ev + 2], hit = ev + 3, win = [];
         for (let k = hit; k <= Math.min(hit + 15, t.N - 1); k++) win.push([r.log[k], ctrl.log[k]]);
@@ -213,16 +214,38 @@ try {
     for (const [k, v] of Object.entries(R_)) { const { log, ...rest } = v; console.log(k.padEnd(10), JSON.stringify(rest)); }
   }
 
+  // ── pose: her deflect at a sprint seen close from three cameras (front three-quarter, side, above-behind), frames 0..10 after the blow,
+  // for each weight and side: one sheet per case, <out>/pose_<weight>_<side>.jpg ──
+  if (WHAT.includes('pose')) {
+    for (const cls of ['light', 'heavy']) for (const side of [1, -1]) {
+      const shots = await page.evaluate(async ({ cls, side }) => {
+        PB.setup(1, true); const out = [];
+        for (let f = 0; f < 171; f++) { PB.keys(f >= 10 ? { fwd: 1, dash: f === 40 || f === 41 } : {}); if (f === 167) Input.press('parry');
+          if (f === 170) { const b = PB.blowAt(cls, 10); if (side < 0) { const fx = Math.sin(Player.yaw), fz = Math.cos(Player.yaw); for (const k of ['', 'f']) { const X = k + 'x', Z = k + 'z'; const dx = b[X] - Player.x, dz = b[Z] - Player.z, lat = dx * -fz + dz * fx; b[X] -= 2 * lat * -fz; b[Z] -= 2 * lat * fx; } } Combat.strike(b); }
+          PB.step(); }
+        const cams = [[2.6, 0.7, 1.4], [0, 3.2, 1.3], [-2.4, 0.8, 2.6]]; // (along, to her right, up) from her
+        for (let g = 0; g <= 10; g++) { // (f+0: the step the blow was answered in)
+          for (const [a, r, u] of cams) { PB.S.cam = () => { const P = Player, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), rx = -fz, rz = fx; return { p: [P.x + fx * a + rx * r, P.y + u, P.z + fz * a + rz * r], at: [P.x + fx * 0.3, P.y + 1.0, P.z + fz * 0.3], fov: 46 }; }; PB.S.render = true; PB.S.frames.push(PB.grab(`${cls} side ${side} f+${g}`)); }
+          PB.S.render = false; PB.step(); }
+        PB.S.cam = null; const r = await PB.take(); return r.f; }, { cls, side });
+      const d = path.join(OUT, 'pose_tmp'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
+      shots.forEach((b, i) => fs.writeFileSync(path.join(d, String(i).padStart(4, '0') + '.jpg'), Buffer.from(b, 'base64')));
+      await ff(['-i', path.join(d, '%04d.jpg'), '-vf', 'crop=520:520:220:10,scale=240:-1,tile=6x6', '-frames:v', '1', '-q:v', '3', path.join(OUT, `pose_${cls}_${side > 0 ? 'right' : 'left'}.jpg`)]);
+      console.log('pose', cls, side);
+    }
+  }
+
   // ── the throw-down: a miss in each speed take (the same blow at her side, no press), from the play camera and riding alongside ──
   if (WHAT.includes('film') || WHAT.includes('tumble')) {
     for (const [name, take] of [['sprint', 'sprint'], ['rush', 'rush'], ['air', 'air'], ['wallrun', 'wallrun']]) {
       const ev = speed[take]?.ev; if (ev == null) { console.log('tumble', name, 'needs the speed take\'s frame (run with film)'); continue; }
       for (const view of ['play', 'side']) {
+        if (!want(`tumble_${name}_${view}`)) continue;
         const r = await page.evaluate(({ name, t, ev, view }) => {
           const plan = new Function('f', 'return ' + t.plan); PB.setup(t.st, true); if (t.at) { Player.x = t.at[0]; Player.z = t.at[1]; for (let i = 0; i < 10; i++) PB.step(); }
           PB.S.cam = view === 'side' ? PB.sideCam : null; let hitAt = -1, sp0 = null, upAt = -1, hp0 = Player.hp, at = null; const sk = [];
           for (let f = 0; f < ev + 110 && f < t.N + 110; f++) {
-            if (f === ev + 3) { sp0 = +Math.hypot(Player.vx, Player.vz).toFixed(2); at = { state: Player.state, onGround: Player.onGround, y: +Player.y.toFixed(2) }; Combat.strike(PB.blowAt('light', 10)); }
+            if (f === ev + 3) { sp0 = +Math.hypot(Player.vx, Player.vz).toFixed(2); at = { state: Player.state, onGround: Player.onGround, y: +Player.y.toFixed(2) }; if (f >= ev - 25) PB.S.snd = []; Combat.strike(PB.blowAt('light', 10)); }
             PB.keys(hitAt >= 0 ? {} : plan(f)); PB.S.render = f >= ev - 25;
             if (PB.S.render) PB.frame(() => `tumble_${name}  ${view}  ${Player.state}  ${Math.hypot(Player.vx, Player.vz).toFixed(1)} m/s  f${f - ev - 3}`); else PB.step();
             if (hitAt < 0 && Player.state === 'stumble') hitAt = f; if (hitAt >= 0 && upAt < 0 && Player.state !== 'stumble') upAt = f;
@@ -240,6 +263,7 @@ try {
   // opening; the same two attacks under Shipped (today's glint and rules) beside it. And the throw-down's recovery against the cross ──
   if (WHAT.includes('film') || WHAT.includes('exchange')) {
     for (const [name, atk, bench] of [['exchange_cross', 'cross', true], ['exchange_overhead', 'overhead', true], ['shipped_cross', 'cross', false], ['shipped_overhead', 'overhead', false]]) {
+      if (!want(name)) continue;
       const r = await page.evaluate(({ name, atk, bench }) => {
         PB.setup(9, bench); const fx = Math.sin(Player.yaw), fz = Math.cos(Player.yaw);
         const e = Enemies.spawn('duelist', Player.x + fx * 2.6, Player.z + fz * 2.6, { spawn: 'walk' }); e.y = Player.y; e.toIdle(); e.cooldown = 99; e.yaw = Player.yaw + Math.PI; for (let i = 0; i < 20; i++) PB.step();
@@ -264,6 +288,7 @@ try {
     }
     // tumble_recover: the input test's sprint past the cross, filmed: hit 2 throws her down, a press 0.20 s in, hit 3 deflected, up
     for (const view of ['play', 'side']) {
+      if (!want(`tumble_recover_${view}`)) continue;
       const r = await page.evaluate(({ view }) => { PB.S.cam = view === 'side' ? PB.sideCam : null; const o = PB.tumbleCross(true); PB.S.render = false; PB.S.cam = null; const { log, ...rest } = o; return rest; }, { view });
       await save(`tumble_recover_${view}`); console.log('  recover', view, JSON.stringify(r));
     }
@@ -272,9 +297,11 @@ try {
   // ── the telegraphs, filmed from the side, and the blade's reach at the apex ──
   if (WHAT.includes('film')) {
     for (const [atk, view] of [['cross', 'side'], ['overhead', 'side'], ['cross', 'play'], ['overhead', 'play']]) {
+      if (!want(`telegraph_${atk}_${view}`)) continue;
       const m = await page.evaluate(async ({ atk, view }) => {
         PB.setup(9, true); const fx = Math.sin(Player.yaw), fz = Math.cos(Player.yaw); // (in front of her, the way the camera looks)
         const e = Enemies.spawn('duelist', Player.x + fx * 2.6, Player.z + fz * 2.6, { spawn: 'walk' }); e.y = Player.y; e.toIdle(); e.cooldown = 99; e.yaw = Player.yaw + Math.PI; for (let i = 0; i < 20; i++) PB.step();
+        e.x = Player.x + fx * 2.2; e.z = Player.z + fz * 2.2; e.vx = e.vz = 0; e.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); // (back in reach: it drifts while it settles)
         const mx = Player.x + fx * 1.3, mz = Player.z + fz * 1.3, press = new Set(BENCH[atk].hits.map((h) => Math.ceil(h.t * 60 - 1e-6) - 4)), pressed = new Set(); // (she answers each blow, pressed 50 ms early: the film shows the deflect and the opening too)
         PB.S.cam = view === 'side' ? () => ({ p: [mx + fz * 7.6, Player.y + 1.6, mz - fx * 7.6], at: [mx, Player.y + 1.35, mz], fov: 44 }) : null; PB.S.render = true;
         const def = BENCH[atk]; e.startMelee(def); e.atk.locked = true; const reach = [];
