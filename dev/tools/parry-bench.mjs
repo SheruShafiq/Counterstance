@@ -1,8 +1,10 @@
-// The parry bench's proofs (Variant 'parry' B, 2026-12-11) on the RTX 4090: node dev/tools/parry-bench.mjs [speed,input,film] [--out dir]
+// The parry bench's proofs (Variant 'parry' B, 2026-12-11) on the RTX 4090: node dev/tools/parry-bench.mjs [speed,input,input3,exchange,pose,film] [--out dir]
 //   speed: a clean deflect in sprint, rush, dash, slide, wall run and air against the same take with no blow (speed and heading after it)
 //   input: real presses (Input.press) against the bench duelist's real blows: 120 ms early, 50 ms early, a miss at speed and a parry 0.20 s
 //          into the tumble, one press on two overlapping blows, the duelist holding its blow while off camera, and the whiff lockout
 //          (a press 100 ms after the whiff, then one every 60 ms: over by 380 ms, then a timed press deflects)
+//   input3: pass 3 (the Tuning rows): presses mid-window, the snowball, late presses (4/5/6 frames), a double-tap, mashing every 150 ms,
+//          five crosses' gaps, the lockout restart, a slider moving a result, the pace slider, the hold of hits 2 and 3 on the blade tip
 //   film:  MP4s (1x with the game's own sound rendered offline from the logged Sound.* calls, and .wav; 0.25x silent) and dense strips of both
 //          telegraphs, the deflect over slide, wall run, dash and air, the throw-down (play and side camera), whole exchanges under Bench and
 //          Shipped, the blade's reach at apex. Parts alone: tumble (needs speed), exchange
