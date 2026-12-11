@@ -89,6 +89,44 @@ const HERALD = {
 // the duelist's cross: five fast cuts from alternating sides, one read
 const CROSS = { wind: A.R_WIND_S, hits: [0, 1, 2, 3, 4].map((i) => ({ t: 0.66 + i * 0.13, clip: i % 2 ? 'H' : 'S', st: 0.06, dmg: 9, weight: i === 4 ? 'medium' : 'light', range: 2.6, half: 70, lunge: 3, yOff: i % 2 ? 0.35 : 0 })), end: 0.66 + 5 * 0.13 + 0.6 };
 
+// ── the parry bench's duelist (Variant 'parry' B, Station 10; 2026-12-11): two attacks with no glint, read from the body alone. Each starts
+// in four phases: a setup that breaks the silhouette (15-16 frames), an apex held nearly still while the weight sinks, a release that starts
+// slow and lands fast (the contact key's own pace, rig.js 'snap'; the hips lead the blade by 2-3 frames on the chain), contact. A small cue
+// at the apex and the swing's sound 120 ms before contact (runAttack); never begun while off camera (think)
+const benchDuel = () => benchParry() && Game.mode === 'playground' && Game.pgStation === 9;
+const BENCH = (() => {
+  const OVH_APEX = PD({ hy: -0.02, lean: -22, yaw: -12, hdP: -10, rR: 0.12, aR: 0, yR: 0.62, bY: 180, bP: 62, rL: 0.12, aL: 0, yL: 0.58, grip: 1, fRx: 0.16, fRz: -0.32, fLx: -0.16, fLz: 0.36 });
+  const OVH_SINK = PD({ hy: -0.07, lean: -19, hdP: -6 }, OVH_APEX);
+  const X1_APEX = PD({ hy: -0.12, lean: -6, yaw: -62, cYaw: -38, hdY: 46, rR: 0.44, aR: 132, yR: 0.06, bY: 175, bP: 18, bR: 80, rL: 0.3, aL: 60, yL: -0.3, grip: 0.8, fRx: 0.2, fRz: -0.28, fLx: -0.2, fLz: 0.32 });
+  const X1_SINK = PD({ hy: -0.16, lean: -4, yaw: -64 }, X1_APEX);
+  const X2_APEX = PD({ hy: -0.06, lean: -16, yaw: 8, cYaw: 10, hdP: -8, rR: 0.12, aR: 0, yR: 0.52, bY: 180, bP: 52, rL: 0.12, aL: 0, yL: 0.48, grip: 1 }, A.R_WIND_H);
+  const X3_APEX = PD({ hy: -0.14, lean: -6, yaw: -56, cYaw: -32, hdY: 40, rR: 0.42, aR: 126, yR: 0.02, bY: 172, bP: 14 }, A.R_WIND_S);
+  // a release (and, mid-string, its own short setup and hold first): st is the clip's lead before contact, rel the release alone
+  const blow = (setup, hold, apex, sink, rel, strike, follow, chain, dur) => {
+    const keys = []; if (setup > 0) keys.push(K(setup, apex, 'outCubic')); if (hold > 0) keys.push(K(setup + hold, sink, 'inOutSine'));
+    const c = setup + hold + rel; keys.push(K(c, strike, 'snap', chain), K(c + 0.12, follow, 'outCubic'), K(dur, A.R_STANCE)); return clip(dur, keys);
+  };
+  Object.assign(E_CLIPS, {
+    BX1: blow(0, 0, null, null, 0.117, A.R_STRIKE_S, A.R_FOLLOW_S, 1, 0.5),
+    BX2: blow(0.09, 0.06, X2_APEX, PD({ hy: -0.1 }, X2_APEX), 0.11, A.R_STRIKE_H, A.R_FOLLOW_H, 1, 0.55),
+    BX3: blow(0.07, 0.05, X3_APEX, PD({ hy: -0.17 }, X3_APEX), 0.1, A.R_STRIKE_S, A.R_FOLLOW_S, 1, 0.7),
+    BOVH: blow(0, 0, null, null, 0.15, A.R_STRIKE_H, A.R_FOLLOW_H, 0.8, 0.75),
+  });
+  const wind = (setup, hold, apex, sink) => clip(setup + hold, [K(setup, apex, 'outCubic'), K(setup + hold, sink, 'inOutSine')]);
+  const H = { range: 2.7, half: 75 };
+  const t1 = 0.25 + 0.2 + 0.117;
+  return {
+    cross: { bench: true, name: 'cross', windClip: wind(0.25, 0.2, X1_APEX, X1_SINK), hits: [
+      { ...H, t: t1, clip: 'BX1', st: 0.117, rel: 0.117, ap: 0.25, dmg: 10, weight: 'light', lunge: 5, yOff: 0 },
+      { ...H, t: t1 + 0.32, clip: 'BX2', st: 0.26, rel: 0.11, dmg: 10, weight: 'light', lunge: 4, yOff: 0.35 },
+      { ...H, t: t1 + 0.58, clip: 'BX3', st: 0.22, rel: 0.1, dmg: 16, weight: 'medium', lunge: 5, yOff: 0 },
+    ], end: t1 + 0.58 + 0.75 },
+    overhead: { bench: true, name: 'overhead', windClip: wind(0.27, 0.45, OVH_APEX, OVH_SINK), hits: [
+      { ...H, t: 0.27 + 0.45 + 0.15, clip: 'BOVH', st: 0.15, rel: 0.15, ap: 0.27, dmg: 28, weight: 'heavy', lunge: 6.5, yOff: 0.4, half: 60 },
+    ], end: 0.87 + 0.8 },
+  };
+})();
+
 // The dock hand lets the weight of the tool cross the body. The reactor guard presents the loaded left sleeve.
 // Keep these on the existing strike clock: glints, dodge, posture and both players' parries all use the same hit.
 const CUTTER_REST = PD({ hy: -0.045, yaw: -10, cYaw: 14, rR: 0.29, aR: 65, yR: -0.42, bY: 41, bP: -38, rL: 0.24, aL: -47, yL: -0.32, fRx: 0.14, fRz: -0.11, fLx: -0.14, fLz: 0.14 });
@@ -138,6 +176,7 @@ class Enemy {
     this.J = newJoints();
     this.fig = Cast.figure(this.build, { rim: cfg.rim, weapon: cfg.weapon, accessories: cfg.acc, bindPose: this.worker && A.CAST_REST }, cfg, type); // (the cast's person when the option is on and it has one: cast.js)
     this.hp = cfg.hp * (opts.hpMult || 1) * Tune.get('enemyHp'); this.maxHp = this.hp;
+    if (type === 'duelist' && benchDuel()) { this.bench = true; this.hp = this.maxHp = 240; } // (the parry bench's duelist: BENCH)
     this.faction = opts.alien ? 'alien' : 'hacked'; // who they are: townsfolk the aliens hacked, or the aliens themselves (STORY v2, kills)
     if (opts.elite) { this.elite = true; this.hp *= opts.boss ? 1 : 2.2; this.maxHp = this.hp; this.scale *= opts.boss ? 1.25 : 1.12; this.r *= opts.boss ? 1.25 : 1.12; this.h *= opts.boss ? 1.25 : 1.12; } // arcade: gold-rimmed, tougher
     this.frenzy = !!opts.frenzy;
@@ -266,7 +305,7 @@ class Enemy {
       if (this.quickAt === undefined) this.quickAt = this.time + rand(3, 7);
       if (this.time >= this.quickAt && d < 4.6 && this.onGround && Math.abs(dy) < 1.2) { this.quickAt = this.time + rand(4, 10); return this.startMelee(HERALD.quick); }
     }
-    const reach = this.worker ? this.worker.reach * this.scale : T === 'brute' ? 2.8 : T === 'herald' ? 3 : T === 'dancer' || T === 'duelist' ? 7 : 2.1;
+    const reach = this.bench ? 2.5 : this.worker ? this.worker.reach * this.scale : T === 'brute' ? 2.8 : T === 'herald' ? 3 : T === 'dancer' || T === 'duelist' ? 7 : 2.1;
     const ready = this.cooldown <= 0 && d < 14;
     let token = false;
     if (ready) token = Combat.requestToken(this, 'melee');
@@ -286,6 +325,7 @@ class Enemy {
       if (this.boss && d > reach && Boss.far(this, d, dt)) return; // (a phase boss's charge, from far enough: boss.js)
       if (d > reach || Math.abs(dy) > 1.2) { this.steer(P.x - this.x, P.z - this.z, sp * 1.15, dt); this.walk(dt); return; }
       this.brake(dt, 20);
+      if (this.bench && !this.onCamera()) return; // (the bench's duelist never starts a blow you can't see)
       this.pickAttack(d);
     } else {
       // hold a readable ring around the player and drift sideways on it
@@ -329,7 +369,9 @@ class Enemy {
       if (d < m && Math.abs(this.y - o.y) < 1) { const k = (m - d) / (d || 1) * 3 * dt; this.x += dx * k; this.z += dz * k; }
     }
   }
+  onCamera() { const c = R.camera; if (!c) return true; c.updateMatrixWorld(); _tellR.set(this.x, this.y + 1.1 * this.scale, this.z).project(c); return _tellR.z < 1 && Math.abs(_tellR.x) < 0.92 && Math.abs(_tellR.y) < 0.92; }
   pickAttack(d) {
+    if (this.bench) return this.startMelee(chance(0.55) ? BENCH.cross : BENCH.overhead); // (the parry bench: its two attacks only)
     if (this.boss && Boss.pick(this, d)) return; // a phase boss's move, its tell first (boss.js)
     if (this.worker) return this.startMelee(d < this.worker.close * this.scale ? this.worker.near : this.worker.far);
     const T = this.type, wave = Game.wave;
@@ -356,10 +398,10 @@ class Enemy {
     const barrage = def.hits.length >= 3 ? Combat.newBarrage(this, def.hits.length, 'melee') : null;
     // Parry-only blows (GDD 4.4): some single blows can't be guarded, only parried. You learn them from a very
     // subtle sound as the wind-up starts and a wind-up that sinks deeper and coils harder than usual.
-    const pierce = def.obvious || (!this.simple && !def.flurry && def.hits.length <= 2 && chance((PIERCE_CHANCE[this.type] || 0) + (this.elite ? 0.12 : 0)));
-    this.atk = { def, t: 0, played: 0, next: 0, glinted: 0, locked: false, barrage, pierce };
+    const pierce = !def.bench && (def.obvious || (!this.simple && !def.flurry && def.hits.length <= 2 && chance((PIERCE_CHANCE[this.type] || 0) + (this.elite ? 0.12 : 0))));
+    this.atk = { def, t: 0, played: 0, next: 0, glinted: def.bench ? def.hits.length : 0, locked: false, barrage, pierce, sw: 0, lg: 0, ap: 0 }; // (a bench attack: no glint)
     if (typeof ParryTeach !== 'undefined') ParryTeach.mark(this, this.atk); // the parry taught on this blow, if it's one to teach (parryteach.js)
-    this.anim.play(windClip(def.wind, def.hits[0].t - def.hits[0].st), 1);
+    this.anim.play(def.windClip || windClip(def.wind, def.hits[0].t - def.hits[0].st), 1);
     if (pierce) Sound.pierceTell({ pan: this.pan });
   }
   runAttack(dt) {
@@ -388,9 +430,15 @@ class Enemy {
     while (at.played < def.hits.length && at.t >= def.hits[at.played].t - def.hits[at.played].st) {
       const h = def.hits[at.played];
       this.anim.play(E_CLIPS[h.clip] || E_CLIPS.D[+h.clip[1]], 1);
-      this.vx = Math.sin(this.yaw) * h.lunge; this.vz = Math.cos(this.yaw) * h.lunge;
-      Sound.enemySwing({ pan: this.pan, heavy: h.weight === 'heavy' });
+      if (!def.bench) { this.vx = Math.sin(this.yaw) * h.lunge; this.vz = Math.cos(this.yaw) * h.lunge;
+        Sound.enemySwing({ pan: this.pan, heavy: h.weight === 'heavy' }); }
       at.played++;
+    }
+    if (def.bench) { // (the bench: a small cue at the apex, the lunge on the release, the swing's sound 120 ms before contact)
+      const H = def.hits;
+      while (at.ap < H.length && (H[at.ap].ap === undefined || at.t >= H[at.ap].ap)) { if (H[at.ap].ap !== undefined) Sound.enemyApex({ pan: this.pan, heavy: H[at.ap].weight === 'heavy' }); at.ap++; }
+      while (at.lg < H.length && at.t >= H[at.lg].t - H[at.lg].rel) { const h = H[at.lg]; this.vx = Math.sin(this.yaw) * h.lunge; this.vz = Math.cos(this.yaw) * h.lunge; at.lg++; }
+      while (at.sw < H.length && at.t >= H[at.sw].t - 0.12) { Sound.enemySwing({ pan: this.pan, heavy: H[at.sw].weight === 'heavy' }); at.sw++; }
     }
     while (at.next < def.hits.length && at.t >= def.hits[at.next].t) {
       const h = def.hits[at.next];
@@ -412,7 +460,7 @@ class Enemy {
   resolveHit(h, idx, at) {
     const P = this.P;
     if (h.wave) this.pendingWave = { x: this.x + Math.sin(this.yaw) * 2.2 * this.scale, z: this.z + Math.cos(this.yaw) * 2.2 * this.scale, y: this.y };
-    const under = P.state === 'slide' && (h.yOff || 0) >= 0.3 && h.weight !== 'heavy'; // a high cut passes over a slide
+    const under = P.state === 'slide' && (h.yOff || 0) >= 0.3 && h.weight !== 'heavy' && !benchParry(); // a high cut passes over a slide (not on the parry bench)
     if (under && this.inArc(P, h.range, h.half)) FX.word('UNDER', P.x, P.y + 1.4, P.z, 'UNDER', { size: 16, color: '#cfefff', life: 0.6, pop: 1.3 });
     if (under || !this.inArc(P, h.range, h.half) || P.state === 'dead') {
       if (h.wave) this.spawnWave();
@@ -477,6 +525,11 @@ class Enemy {
     // A parry costs them posture, never health (the user, 2026-09-25): the Weight is the reward,
     // and damage comes from attacks and Counters. The prototype's recoil chip is gone.
     this.hitFlash = 0.2;
+    if (benchParry() && !info.caught) { // (the bench: no posture, no break; a string's last blow or a heavy one, deflected, leaves them open 1 s)
+      if (more) { this.vx -= Math.sin(this.yaw) * (info.heavy ? 2.4 : 1.2); this.vz -= Math.cos(this.yaw) * (info.heavy ? 2.4 : 1.2); return; }
+      if (this.bench || info.heavy || (at && at.def && at.def.hits.length > 1)) { this.stagger(1.0, info.heavy ? 9 : 5); if (info.heavy) this.shake(0.18, 0.12); return; }
+      this.stagger(0.55, 5); return;
+    }
     this.posture += info.heavy ? 2 : 1;
     if (info.caught && !(this.posture >= this.postureMax && !more)) { this.freezeFor(0.58); this.vx = this.vz = 0; return; } // the Catch (Clyde, "C, from the films", FB-1035): the weapon held dead still in his hands through the hold (R 4:44, 14 frames), no stagger; his shove rocks it after
     // mid-string the string doesn't stop — the blow just rebounds and the next one comes
@@ -502,7 +555,7 @@ class Enemy {
     this.blockN = 0; // mashed: thrown off, and the counter comes at once
     if (from === Partner) Net.send('ev', { t: 'defl', fx: r3(this.x), fz: r3(this.z) }); else Player.deflected(this.x, this.z);
     this.tgt = from; this.tgtT = 1.2; this.cancelAttack(); this.cooldown = 0;
-    this.startMelee(this.worker ? this.worker.near : GUARD_COUNTER[this.type] || GUARD_COUNTER.ronin);
+    this.startMelee(this.bench ? BENCH.cross : this.worker ? this.worker.near : GUARD_COUNTER[this.type] || GUARD_COUNTER.ronin);
     Sound.guardCounter({ pan: this.pan });
   }
   jackpot() { // the one-hit boss's quick cut, parried: a hundred parries' worth (to whoever read it)
@@ -523,6 +576,7 @@ class Enemy {
   }
   breakPosture() {
     if (!this.alive) return;
+    if (benchParry()) { this.posture = 0; return; } // (the parry bench: no broken state, no finisher; the code kept for Shipped)
     this.cancelAttack();
     this.state = 'broken'; this.stateT = 0; this.posture = this.postureMax;
     this.vx = -Math.sin(this.yaw) * 5; this.vz = -Math.cos(this.yaw) * 5;
@@ -708,6 +762,7 @@ class Enemy {
   startHundred(count) {
     const P = this.P;
     const n = count || (Game.wave >= 9 ? 16 : Game.wave >= 7 ? 14 : 12);
+    if (benchParry()) return this.startMelee(hundredCuts(n)); // (the parry bench: no blink to her side or behind her)
     // blink to the player's side — sometimes behind them
     const a = P.yaw + (chance(0.45) ? Math.PI : (chance(0.5) ? 1 : -1) * Math.PI / 2) + rand(-0.3, 0.3);
     let tx = P.x + Math.sin(a) * 1.7, tz = P.z + Math.cos(a) * 1.7;
@@ -839,7 +894,8 @@ class Enemy {
       if (t) { const c = Math.cos(t), sn = Math.sin(t), px = this.x, pz = this.z; f.group.position.x += px - (c * px + sn * pz); f.group.position.z += pz - (-sn * px + c * pz); this.twist *= Math.exp(-dtt * 12); if (Math.abs(this.twist) < 0.005) this.twist = 0; } }
     this.bodyRender(); // thrown, lying, getting up: turned about its hips (bodies.js)
     // the enemy's blade leaves a smear while it swings (gold for heavy, crimson for a parry-only blow); a kind can say none (cfg.smear false: Noor's hands drew a sword's fan, 2026-10-29; Hal keeps his, FB-1076)
-    if (this.state === 'attack' && this.alive && this.J.tip && this.cfg.smear !== false && !(this.worker && this.type === 'brute')) {
+    const benchWind = this.atk && this.atk.def && this.atk.def.bench && this.atk.t < this.atk.def.hits[0].t - this.atk.def.hits[0].rel; // (the bench's setup and hold: read from the body, no trail until the release)
+    if (this.state === 'attack' && this.alive && this.J.tip && this.cfg.smear !== false && !(this.worker && this.type === 'brute') && !benchWind) {
       if (!this.smear) this.smear = EnemySmears.take();
       if (this.smear) { this.smear.push(this.J.haR, this.J.tip, this, this.time); const at = this.atk; this.smear.update(at && at.pierce ? tellPierceCol() : at && at.def && at.def.hits && at.def.hits[0].weight === 'heavy' ? COL.gold : mixHex(this.cfg.rim, '#000000', 0.4)); }
     } else if (this.smear) { EnemySmears.give(this.smear); this.smear = null; }

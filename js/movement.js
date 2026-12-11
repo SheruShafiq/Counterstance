@@ -513,12 +513,22 @@ Object.assign(Player, {
   // Landing into a slide (C held as you land) rolls out of it and keeps the momentum: the only way round it (the user, 2026-10-05).
   stumble(v) {
     const k = clamp((v - MV.FALL_SAFE) / (MV.FALL_HURT - MV.FALL_SAFE), 0, 1);
-    this.state = 'stumble'; this.stateT = 0; this.stumbleDur = 0.5 + 0.5 * k; this.vx = this.vz = 0; this.stopSprint(); this.attack = null;
+    this.state = 'stumble'; this.stateT = 0; this.stumbleDur = 0.5 + 0.5 * k; this.vx = this.vz = 0; this.stopSprint(); this.attack = null; this.tumble = null;
     if (!(this.def.ownLand && this.def.ownLand(this, v, true))) this.anim.play(A.stumbleLand, A.stumbleLand.dur / (this.stumbleDur + 0.15));
     if (!(this.hero === 'vee' && VeeMove.landCue(this, v, true))) { FX.dust(this.x, this.y, this.z, 10 + Math.round(k * 10), { speed: 2.5 + k * 2, size: [0.3, 0.7] }); FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 4 + Math.round(k * 6), speed: [2, 5], spread: 1.3, cold: this.hero === 'vee' }); } // (Vee: on her landing sheet's kick)
     if (this.hero !== 'vee') FX.ring(this.x, this.y + 0.04, this.z, 0.3, 1.6 + k, { color: '#cfd8e8', life: 0.3, thick: 0.05, ground: true });
     this.squash(0.8); Cam.kickDir(0, -1, 0, 0.35 + k * 0.3); Cam.addTrauma(0.1 + k * 0.15);
     Sound.land(true, v); Sound.say('kneeHurt', { k: 0.3 + k * 0.5 });
+  },
+  // The parry bench's throw-down (Variant 'parry' B): a blow missed at 9.5 m/s or more, in the air or on a wall. The stumble's knees-down,
+  // carried on as a skid along her line at 0.55 of her speed, braking 26 m/s² (player.js), 0.75 s down, sprint and rush gone; out of the air
+  // she is driven down to it. The parry opens again 0.18 s in, and a clean one puts her on her feet (player.js tryParry, benchDeflect).
+  startTumble(sp) {
+    const hx = sp > 0.5 ? this.vx / sp : Math.sin(this.yaw), hz = sp > 0.5 ? this.vz / sp : Math.cos(this.yaw);
+    this.leaveMoveState();
+    this.stumble(MV.FALL_SAFE + (MV.FALL_HURT - MV.FALL_SAFE) * 0.5);
+    this.stumbleDur = 0.75; this.tumble = { sp }; this.vx = hx * sp * 0.55; this.vz = hz * sp * 0.55;
+    if (!this.onGround) this.vy = Math.min(this.vy, -12);
   },
   // A fall is free up to a point, then the knees give (stumble); past ~26 m it hurts, and it can kill. Only the dive is safe.
   fallHurt(v, late = false) {

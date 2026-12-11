@@ -124,7 +124,7 @@ const Player = {
     if (Time.hitstop <= 0) {
       const was = this.parryWin;
       this.parryWin = Math.max(0, this.parryWin - dtReal);
-      if (was > 0 && this.parryWin <= 0 && !this.caught) this.rust = PARRY_RUST;
+      if (was > 0 && this.parryWin <= 0 && !this.caught) { this.rust = benchParry() ? BENCH_PARRY.rust : PARRY_RUST; this.rustAt = Time.real; }
       this.rust = Math.max(0, this.rust - dtReal);
     }
     this.rustFlash = Math.max(0, this.rustFlash - dtReal * 4);
@@ -171,7 +171,7 @@ const Player = {
     const st = Input.stick();
     const mv = this.worldMove(st);
     const canAct = this.state === 'free';
-    this.guarding = Input.held('parry') && this.parryWin <= 0 && canAct;
+    this.guarding = Input.held('parry') && this.parryWin <= 0 && canAct && !benchParry(); // (the bench: holding it is one press, no guard)
     this.updateLock(dt);
     this.pickTarget(mv);
 
@@ -217,7 +217,7 @@ const Player = {
       case 'mantle': this.stateMantle(dt); break;
       case 'heroLand': this.stateHeroLand(dt, mv); break;
       case 'hurt': this.physics(dt, [0, 0], 18); if (this.stateT > 0.32) this.state = 'free'; break;
-      case 'stumble': this.physics(dt, [0, 0], 40); if (this.stateT > this.stumbleDur) this.state = 'free'; break; // a hard landing: the knees give, then you stand (movement.js stumble)
+      case 'stumble': this.physics(dt, [0, 0], this.tumble ? 26 : 40); if (this.stateT > this.stumbleDur) { this.state = 'free'; this.tumble = null; } break; // a hard landing: the knees give, then you stand (movement.js stumble)
       case 'deflected': this.physics(dt, [0, 0], 16); if (this.stateT > 0.45) this.state = 'free'; break;
       case 'strain': this.stateStrain(dt); break;
       case 'iaiCharge': this.stateIaiCharge(dt); break;
@@ -643,15 +643,23 @@ const Player = {
   tryParry() {
     if (this.state === 'dead' || this.state === 'release') return;
     if (this.state === 'gather') this.abandonGather('parry');
-    if (this.rust > 0) { this.rustFlash = 1; Sound.rust(); return; }
+    const bench = benchParry(), B = BENCH_PARRY;
+    if (bench && this.state === 'stumble' && this.stateT < 0.18) return; // (the bench's tumble: the parry opens again 0.18 s in)
+    if (this.rust > 0) { if (bench) this.rust = Math.min(Math.max(this.rust, B.rerust), B.rustCap - (Time.real - (this.rustAt ?? Time.real))); this.rustFlash = 1; Sound.rust(); return; } // (the bench: a press inside the lockout sets it back to 200 ms left, capped at 380 ms from the whiff)
     // pressing again while an unanswered window is still open is a guess, not a read
-    if (this.parryWin > 0 && !this.caught) { this.parryWin = 0; this.rust = PARRY_RUST; this.rustFlash = 1; Sound.rust(); return; }
-    this.parryWin = PARRY_WINDOW * Tune.get('parryWindow'); this.caught = false; this.parryPressAt = Time.real;
+    if (this.parryWin > 0 && !this.caught) { this.parryWin = 0; this.rust = bench ? B.rust : PARRY_RUST; this.rustAt = Time.real; this.rustFlash = 1; Sound.rust(); return; }
+    this.parryWin = bench ? B.early : PARRY_WINDOW * Tune.get('parryWindow'); this.caught = false; this.parryPressAt = Time.real;
+    if (bench) { // (the bench: a press never slows her: no slide cancel, no sprint stopped; her movement keeps its clip)
+      if (this.state === 'attack' || this.state === 'iaiCharge') { this.state = 'free'; this.attack = null; this.anim.setProc(procIdle, 0.05); }
+    } else {
     if (this.state === 'attack' || this.state === 'iaiCharge' || this.state === 'slide') { this.state = 'free'; this.attack = null; this.anim.setProc(procIdle, 0.05); }
     if (!(this.hero === 'vee' && this.rush && !RUSH.endsOn.parry)) this.stopSprint(); // (a parry keeps Vee's rush: GDD 1.3, HQ 2026-10-26, hits.js RUSH; anyone else's plants the feet)
+    }
     const rev = this.hero === 'vee' && typeof VG !== 'undefined' && this.vGrip === VG.REV && this.vm; if (rev) { this.vm.parryFrom = VG.REV; this.vm.parryAt = this.time; } // (the reversed grip held through the window, veemove.js revParry)
     if (this.hero === 'vee' && typeof VG !== 'undefined' && this.vGrip === VG.SHEATH && this.vm && (this.state === 'free' || this.state === 'hurt')) this.vm.iai = { at: this.time, parry: true }; // (from the scabbard: the press draws into the guard, veemove.js iaiDraw)
     if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(rev ? A.whiffRev : A.whiff);
+    else if (bench && ['slide', 'dash', 'wallrun', 'dive', 'stumble'].includes(this.state)) this.anim.playOverlay(rev ? A.whiffRev : A.whiff); // (the bench: the arms over any movement)
+    if (bench) { this.benchOv = this.anim.overlay; this.benchAim = 0; this.benchAt = -9; } // (the bench's upper-body overlay over her movement: veemove.js benchTop)
     Combat.onParryOpened();
   },
   // Every answer — pressed, or carried inside the Wall — is the same parry.
@@ -660,6 +668,7 @@ const Player = {
   // alternating sides when they come quick. Planted, it's the whole body;
   // moving or airborne, the same pose rides on top of the legs.
   onParry(s, heavy, cls = heavy ? 'heavy' : 'light') {
+    if (benchParry() && !s.ground && (cls === 'light' || cls === 'medium' || cls === 'heavy')) return this.benchDeflect(s, heavy, cls);
     this.caught = true; this.parryWin = Math.max(this.parryWin, CATCH_EXTEND); this.rust = 0; this.bladeFlash = 1;
     this.anim.overlay = null; this.anim.ovW = 0; // a pressed parry's whiff arms go: pressed and carried are the same pose
     this.rimPulse = 1; // the hero's rim carries the parry's energy for a beat
@@ -700,6 +709,27 @@ const Player = {
     }
     if (!this.onGround) { this.vy = Math.max(this.vy, heavy ? 7 : 5); this.airJumps = 1; this.airDash = 1; this.jumpCut = true; }
     { const L = Math.hypot(this.x - s.fx, this.z - s.fz) || 1; this.ribbonKick([(this.x - s.fx) / L, 0.2, (this.z - s.fz) / L], heavy ? 0.12 : 0.08); } // blown back by the blow
+  },
+  // The bench's deflect (Variant 'parry' B): one press, one blow (the window shuts on it), and it never slows her: no turn while she moves, no
+  // strain, no knockback, no lift in the air, no slide or sprint ended. The arms answer over whatever her legs are doing (veemove.js
+  // benchTop), aimed at the blow by the chest and head; a heavy blow two-handed, held 50 ms at contact. From the tumble, on her feet at once.
+  benchDeflect(s, heavy, cls) {
+    this.caught = true; this.parryWin = 0; this.rust = 0; this.bladeFlash = 1; this.rimPulse = 1;
+    this.anim.overlay = null; this.anim.ovW = 0;
+    const sp = Math.hypot(this.vx, this.vz), still = this.onGround && this.state === 'free' && sp <= 3 && Math.hypot(...Input.stick()) <= 0.3;
+    const want = Math.atan2(s.fx - this.x, s.fz - this.z);
+    if (still) { if (!(this.def.parryFace && this.def.parryFace(this, s))) this.faceTo(s.fx, s.fz); }
+    this.benchAim = still ? 0 : clamp(wrapAngle(want - this.yaw), -1.1, 1.1); // (moving: the heading kept; the chest and head turn to it)
+    this.parrySide = this.time - this.lastParryAt < 0.6 ? 1 - this.parrySide : (chance(0.5) ? 1 : 0);
+    this.lastParryAt = this.time; this.prevParryAt = this.time;
+    if (this.state === 'attack' || this.state === 'iaiCharge') { this.state = 'free'; this.attack = null; }
+    if (this.state === 'stumble' && this.onGround) { this.state = 'free'; this.stateT = 0; this.tumble = null; if (this.vm) this.vm.ld = null; } // (a clean parry from the ground: straight back up)
+    const dy = s.y - (this.y + 1.25), two = cls === 'heavy' ? 'medium' : cls; // (heavy: the two-handed cross)
+    const c = this.def.parryClip(this, two, dy, (arr) => arr[this.parrySide % arr.length], s);
+    if (c) { if (still) this.anim.play(c, 1); else this.anim.playOverlay(c); }
+    this.benchOv = still ? null : this.anim.overlay; this.benchHold = cls === 'heavy' ? 0.05 : 0.033; this.benchAt = this.time;
+    if (!this.onGround) { this.airJumps = 1; this.airDash = 1; }
+    { const L = Math.hypot(this.x - s.fx, this.z - s.fz) || 1; this.ribbonKick([(this.x - s.fx) / L, 0.2, (this.z - s.fz) / L], heavy ? 0.12 : 0.08); }
   },
   onFlowEnd(n) {
     if (this.def.flowEnd) this.def.flowEnd(this, n); // (a hero's own: Clyde racks his pump)
@@ -749,6 +779,11 @@ const Player = {
     // streak to defend!"), unless a HALO takes it
     if (!s.friendly) { if (Combat.halo) { Combat.halo = false; HUD.notes.push({ text: 'HALO · STREAK KEPT', t: 0, color: tierColor(6, 80) }); FX.ring(this.x, this.y + 2.1, this.z, 0.2, 0.9, { color: '#fff3c8', life: 0.5, thick: 0.06 }); Sound.streakHalo(); } else Combat.breakStreak(); }
     if (this.hyperarmor > 0) { FX.glow(this.x, this.y + 1, this.z, 0.8, COL.red, 0.2); if (this.hp <= 0) this.die(); return; }
+    if (benchParry() && !s.friendly) { // (the bench: 0.15 s of grace, and at speed, in the air or on a wall the blow throws her down)
+      this.iframes = 0.15; this.benchOv = null;
+      const sp = Math.hypot(this.vx, this.vz);
+      if (this.hp > 0 && (sp >= 9.5 || !this.onGround || this.state === 'wallrun')) { this.startTumble(sp); return; }
+    } else
     this.iframes = 0.35;
     const dx = this.x - s.fx, dz = this.z - s.fz, L = Math.hypot(dx, dz) || 1;
     const k = s.weight === 'heavy' ? 8 : 5;

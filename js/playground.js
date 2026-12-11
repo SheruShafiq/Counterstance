@@ -227,10 +227,12 @@ const PG = {
     return e;
   },
   // every simulated step in the Playground: no parry-teach time-stop (put back as it was when you leave), passive dummies stand and heal
-  step() {
+  step(dt) {
     const here = Game.mode === 'playground', PT_ = typeof ParryTeach !== 'undefined' ? ParryTeach : null;
     if (PT_) { if (here && !PT_.off) { PT_.off = true; this._ptOff = true; } else if (!here && this._ptOff) { PT_.off = false; this._ptOff = false; } }
     if (!here) return;
+    // (the parry bench, Station 10: one duelist, and another 1.5 s after it falls; enemies.js BENCH)
+    if (benchDuel() && !(typeof Net !== 'undefined' && Net.guest_) && Game.state === 'play') { if (Enemies.list.some((e) => e.alive && e.bench)) this.benchT = 0; else if ((this.benchT = (this.benchT || 0) + (dt || 0)) > 1.5) { this.benchT = 0; Dojo.call('duelist'); } }
     for (const e of Enemies.list) if (e.alive && e.passive) { e.guard = 0; e.cooldown = Math.max(e.cooldown || 0, 5); if (e.state === 'attack') e.cancelAttack(); e.hp = e.maxHp; }
   },
   // (playground.js runs before game.js: the step is wrapped on once the scripts have all run, or on the first summon)

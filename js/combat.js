@@ -19,7 +19,10 @@
 const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND = 0.1;
 // the late grace, and the speakers' measured delay on top (Settings → Audio → Audio delay, latency.js: a parry pressed late to a blow heard
 // late still counts; 0 by default, so nothing changes until a player measures it; CS-055, HQ 2026-10-29)
-const parryGrace = () => PARRY_GRACE * Tune.get('parryWindow') + (Settings.get('audioLag') || 0) / 1000;
+const parryGrace = () => (benchParry() ? BENCH_PARRY.late : PARRY_GRACE * Tune.get('parryWindow')) + (Settings.get('audioLag') || 0) / 1000;
+// The parry bench (Variant 'parry' B, 2026-12-11): one press, one blow. A clean window 100 ms before contact and 33 ms after; a press that
+// catches nothing locks the parry out 280 ms, a press inside the lockout sets it back to 200 ms left, never past 380 ms from the whiff
+const BENCH_PARRY = { early: 0.1, late: 0.033, rust: 0.28, rerust: 0.2, rustCap: 0.38 };
 // The sky is kinder than a sword (the user, 2026-09-26: hazards were "pretty much impossible to parry"):
 // against a hazard, a press up to 0.45 s early or 0.3 s late still answers it.
 const HAZARD_EARLY = 0.45, HAZARD_GRACE = 0.3;
@@ -104,12 +107,13 @@ const Combat = {
     if (P.state === 'dead') { s.onHit && s.onHit(true); return 'dead'; }
     if (typeof Oath !== 'undefined' && Oath.take(s)) return 'parry'; // a body down beside you keeps the oath: it parries this one (oath.js)
     const charging = P.state === 'gather'; // gathering a Counter is a commitment (GDD 6: a hit while charging costs the charge): the Wall doesn't carry you, just as a press would cancel it
-    if (this.flow.active && !charging) { this.autoParry(s); return 'auto'; }
-    if (Time.game <= this.chainUntil && this.chainable(s) && !charging) { this.autoParry(s); return 'auto'; }
+    const bench = benchParry(); // (the bench: no Wall, no chain, no dodge, no dash: only the press answers)
+    if (!bench && this.flow.active && !charging) { this.autoParry(s); return 'auto'; }
+    if (!bench && Time.game <= this.chainUntil && this.chainable(s) && !charging) { this.autoParry(s); return 'auto'; }
     if (P.parryActive()) { this.parry(s); return 'parry'; }
     if (s.teach && ParryTeach.wide(s) && Time.real - (P.parryPressAt ?? -9) < PT.EARLY && P.state !== 'dead') { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // co-op's teach: pressed early, still a read (parryteach.js)
-    if (P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
-    if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
+    if (!bench && P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
+    if (!bench && P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
     if (s.hazard && Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // pressed a little early for the sky: still a read
     if (s.proj) s.proj.held = true;
     this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : s.teach && ParryTeach.wide(s) ? PT.LATE : parryGrace() });
@@ -125,9 +129,9 @@ const Combat = {
     if (P.parryActive() || Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { /* pressed early on the way down: a read, as for the sky's hazards (its whiff's rust forgiven) */ P.caught = false; P.rust = 0; P.parryWin = Math.max(P.parryWin, 0.02); this.parry(s); return true; }
     this.pending.push({ s, t: parryGrace(), miss }); return false;
   },
-  onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = parryGrace() - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
+  onParryOpened() { if (!this.pending.length) return; if (benchParry()) { const p = this.pending.shift(); p.s.lateBy = parryGrace() - p.t; if (p.s.proj) p.s.proj.held = false; this.parry(p.s); return; } /* (the bench: the earliest blow only) */ const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = parryGrace() - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
   // the same grace as the parry: a dash pressed a hair after contact still reads it
-  onDodgeOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { if (p.miss) { this.pending.push(p); continue; } /* the ground can't be dodged */ if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
+  onDodgeOpened() { if (!this.pending.length || benchParry()) return; const list = this.pending.splice(0); for (const p of list) { if (p.miss) { this.pending.push(p); continue; } /* the ground can't be dodged */ if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
   dodge(s) {
     if (s.onDodge) s.onDodge();
     if (!Player.dodgeCredited && Player.state !== 'dead') Player.onPerfectDodge(s);
@@ -207,9 +211,10 @@ const Combat = {
       if (s.kind === 'beam') { this.beamCarry = (this.beamCarry || 0) + w; const n = Math.floor(this.beamCarry + 1e-6); this.beamCarry -= n; this.gain(n, w); } // a held beam counts for the streak by its force too, not per tick
       else this.gain(1, w);
     }
-    this.chainUntil = Time.game + CHAIN_GRACE;
-    if (!s.friendly && this.tier >= 1) Player.gainHp(2); // SECOND WIND
-    if (!s.friendly && this.tier >= 7 && Time.real - (this.voidAt || -9) > 0.3) { // VOID: the parry's force goes out through everyone near (posture, never health: GDD 6.1b)
+    const bench = benchParry(); // (the bench: no chain, no mend, no posture from a parry, no Wall)
+    if (!bench) this.chainUntil = Time.game + CHAIN_GRACE;
+    if (!bench && !s.friendly && this.tier >= 1) Player.gainHp(2); // SECOND WIND
+    if (!bench && !s.friendly && this.tier >= 7 && Time.real - (this.voidAt || -9) > 0.3) { // VOID: the parry's force goes out through everyone near (posture, never health: GDD 6.1b)
       this.voidAt = Time.real; const P = Player; FX.ring(P.x, P.y + 0.06, P.z, 0.4, 4.5, { color: tierColor(7, 60), life: 0.35, thick: 0.08, ground: true });
       for (const e of Enemies.list) if (e.alive && e.state !== 'spawn' && Math.hypot(e.x - P.x, e.z - P.z) < 4.5 + e.r) { e.freezeFor(0.25); if (e.postureMax) { e.posture = (e.posture || 0) + 1; if (e.posture >= e.postureMax && e.state !== 'broken') e.breakPosture(); } }
       Sound.streakVoid();
@@ -219,7 +224,7 @@ const Combat = {
     Deflect.fx(s, cls); // the look and sound of the answer, by what was answered (deflect.js)
     if (Game.mode === 'playground' && Game.pgStation === 9) Dojo.report(cls, s, carried);
     this.tierPerks(s);
-    if (f.active) { f.count++; f.lastLive = Time.real; if (front) f.set.add(b.id); } // any answered blow keeps the Wall up
+    if (bench) { /* no Wall */ } else if (f.active) { f.count++; f.lastLive = Time.real; if (front) f.set.add(b.id); } // any answered blow keeps the Wall up
     else if (front) this.startFlow(b);
     Game.onParry(s, !carried);
   },

@@ -40,10 +40,13 @@ const Deflect = {
     const pk = clamp01(Settings.get(P.def.parryDark || 'parryDarkVee') ?? 0.5), blackout = (t) => { if (pk <= 0.001) return; FX.blackout(t * pk); FX.darkLift = Math.max(FX.darkLift, (1 - pk) * 0.45); };
     const clash = (X, Y, Z, k, a) => FX.clash(X, Y, Z, own ? k * 0.5 : k, a); // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
     const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(t, PARRY_FREEZE_CAP); // one short stop for every parry: never a hitch in the rhythm (capped after the hit-stop slider)
+    // (the parry bench: the world never stops for her deflect, only the attacker's blade does, 35-65 ms; the camera's kick is on the real clock)
+    const bench = !by && benchParry() && (cls === 'light' || cls === 'medium' || cls === 'heavy') && !s.ground, heavyB = bench && cls === 'heavy';
+    const stop = bench ? (t) => { if (s.src && s.src.freezeFor) s.src.freezeFor(clamp(t, 0.035, 0.065)); } : freeze;
     const R = HITS.parry[cls] || HITS.parry.light, C = R.camera; // (its answers by what it answered: the per-hit table, hits.js)
     switch (cls) {
       case 'light': {
-        freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key);
+        stop(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key);
         clash(x, y, z, R.clash, accent);
         FX.weld(x, y, z, 75, { dir: back, spread: 1.15, speed: [3, 10] });
         FX.shockwave(x, y, z, 0.6, 1.6); FX.chroma = Math.max(FX.chroma, 0.45);
@@ -52,7 +55,7 @@ const Deflect = {
         break;
       }
       case 'medium': { // a bind: the blades meet and the enemy's is knocked aside
-        freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key);
+        stop(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key);
         clash(x, y, z, R.clash, accent);
         FX.weld(x, y, z, 105, { dir: back, spread: 1.2, speed: [3, 11] });
         FX.impactLines(x, y, z, { n: 7, len: [0.4, 1.1], dir: [-ix, -iy, -iz], spread: 1.1, life: 0.1, r0: 0.15 });
@@ -63,16 +66,16 @@ const Deflect = {
         break;
       }
       case 'heavy': { // silence, a colour frame, then the whole weight of it
-        freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key); Cam.punchZoom(C.zoom[0]); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
+        stop(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key); Cam.punchZoom(C.zoom[0]); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
         FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440', cut: 'parry', mine: P === Player });
         clash(x, y, z, R.clash, accent); FX.clashWash(x, y, z, own ? 0.75 : 1.5); // (the films' bloom: a heavy parry's only, FB-1014)
-        FX.weld(x, y, z, 150, { dir: back, spread: 1.2, speed: [3, 13] });
+        FX.weld(x, y, z, heavyB ? 230 : 150, { dir: back, spread: heavyB ? 1.75 : 1.2, speed: heavyB ? [4, 16] : [3, 13] }); // (the bench: the same sparks, a wider fan)
         FX.shockwave(x, y, z, 1.3, 1.5); FX.chroma = Math.max(FX.chroma, 1); FX.zoomBlur(x, y, z, 0.25);
         FX.impactLines(x, y, z, { n: 12, len: [0.8, 2.2], life: 0.14, r0: 0.3 });
         P.groundCracks(P.x, P.y, P.z, 6, 1.9, { color: COL.gold, width: 0.04 });
         FX.dust(P.x, P.y, P.z, 14, { dir: [ix, iz], speed: 4, size: [0.3, 0.7] });
         FX.ring(P.x, P.y + 0.02, P.z, 0.3, 3.2, { color: accent, life: 0.4, thick: 0.05, ground: true });
-        kick(C.kick); Cam.punchZoom(C.zoom[1]); Cam.addTrauma(C.trauma); P.squash(0.86);
+        kick(heavyB ? C.kick * 1.6 : C.kick); Cam.punchZoom(C.zoom[1]); Cam.addTrauma(heavyB ? C.trauma * 1.4 : C.trauma); P.squash(0.86);
         Sound.parryHeavy({ pan, tier, body });
         if (Combat.streak >= 5) Beat.fire('catch', P, { x, y, z, body }); // a serious beat (beats.js): pressed or carried, the same path (rule 1)
         break;

@@ -1835,6 +1835,13 @@ registerProcessor('cs-tp', CsTp);`;
     const t = now(); const d = out('world', pan);
     noise({ t, a: 0.02, d: heavy ? 0.28 : 0.12, gain: heavy ? 0.45 : 0.25, dest: d, filter: 'bandpass', f: heavy ? 700 : 1800, f2: heavy ? 200 : 500, q: 1.3 });
   }
+  function enemyApex({ pan = 0, heavy = false } = {}) { // the parry bench's apex (enemies.js BENCH): the weight set at the top, a boot settling on the floor and the grip tightening; low and short, no air
+    if (!ok()) return;
+    const t = now(); const d = out('world', pan);
+    tone({ type: 'sine', f: heavy ? 82 : 110, f2: heavy ? 52 : 70, t, a: 0.004, d: heavy ? 0.16 : 0.1, gain: heavy ? 0.3 : 0.2, dest: d });
+    noise({ buf: brown, t, a: 0.002, d: 0.05, gain: heavy ? 0.22 : 0.14, dest: d, filter: 'lowpass', f: 480 });
+    noise({ t: t + 0.02, a: 0.001, d: 0.018, gain: 0.05, dest: d, filter: 'bandpass', f: 2400, q: 4 }); // (the leather of the grip)
+  }
   function gunshot({ pan = 0 }) {
     if (!ok()) return;
     const t = now(); const d = out('world', pan);
@@ -3830,7 +3837,7 @@ registerProcessor('cs-tp', CsTp);`;
     init, _cutting, _sweep, LIFE, deepPrepare, deepCut, get deepCuts() { return { ...deepCutN }; }, set _deepOffline(v) { deepOff = !!v; deepVoices.clear(); deepLastT.clear(); }, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, _bakeSlices: () => bakeLog.slice(), prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
     muffle, unmuffle, hush, tickAmbience, setAmbienceLevel, get Ambience() { return Ambience; }, taiko, restoreMix, guard, get restores() { return restores; }, get toCut() { return toCut.filter((e) => e[2] === ctx).length; }, get cuts() { return cutN; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, bladeAir, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
-    hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
+    hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), enemyApex, gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, rushGear, rushTear, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, heelScrape, brakeBite, pivotPlant, pivotLaunch, coilStrain, coilFull, coilRelease, airSnap, jumpPush, driveKick, diveSwell, slam, jet, chirp, flange, explode, diveDrone,

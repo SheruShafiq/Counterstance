@@ -13,6 +13,11 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
+    // (2026-12-11, the parry bench, build 1: one press one blow, no Wall or chain or guard or dodge, a clean deflect never slows her, a miss
+    // throws her down at speed; at Station 10 one duelist with two glintless attacks. Shipped is today's parry, untouched. Code asks
+    // benchParry(): combat.js, player.js, deflect.js, enemies.js, movement.js, veemove.js)
+    parry: { name: 'Her parry', short: 'Parry', group: 'vee', coop: true,
+      opts: [['A', 'Shipped', 'the parry as it ships'], ['B', 'Bench', 'one press one blow, no Wall, a miss throws her down; Station 10: a duelist with two attacks']] },
     // (2026-11-23 / 2026-12-03, Void-Ronin Shotgunner: bare circuit torso + existing prints, sculpted topknot head, braided dark rope obi,
     // pleated hakama + waist flaps, left obsidian cyber-gauntlet, right forearm wraps + bicep band, dark cyber-greaves & heavy treaded boots;
     // B is now default, with A preserved as Legacy in Try options)
@@ -126,5 +131,6 @@ const Variant = {
   },
 };
 Variant.load();
+const benchParry = () => Variant.get('parry') === 'B'; // (the parry bench, the row above)
 // The films' eyes picked, 2026-10-24: a saved trial choice can no longer hide them or colour them red.
 if ('eyes' in Variant.v) { delete Variant.v.eyes; Variant.save(); }

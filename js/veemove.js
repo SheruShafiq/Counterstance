@@ -735,12 +735,24 @@ const VeeMove = {
   },
   endAct(P, m) { if (m.act && m.act.k === 'lean' && P.vGrip === VG.FWD) { P.vGrip = VG.SHEATH; Sound.say('vSheathe', { soft: true }); } m.act = null; },
 
+  // ── the parry bench's upper body (Variant 'parry' B; player.js benchDeflect): a press or a deflect over her movement leaves her legs and hips
+  // to it (the air, the dash, the slide, the wall run, the dive draw on), then lays the parry's arms, chest and head on top, last, the chest
+  // and head turned toward the blow (her heading kept) and the contact frame held 33 ms (50 ms for a heavy)
+  benchOn(P) { const a = P.anim; return !!(P.benchOv && a.overlay === P.benchOv && (a.ovW || 0) > 0.02 && benchParry()); },
+  benchTop(P, p) {
+    if (!this.on(P) || !this.benchOn(P)) return;
+    const a = P.anim, ov = a.overlay, k0 = ov.keys[0].t, held = P.time - (P.benchAt ?? -9) < 1 ? P.benchHold || 0 : 0;
+    const t = a.ovT <= k0 ? a.ovT : a.ovT < k0 + held ? k0 : a.ovT - held;
+    const T = this._benchT || (this._benchT = basePose()); Animator.evalClip(ov, Math.min(t, ov.dur), a.ovStart, T, a.cvOv);
+    const aim = P.benchAim || 0; if (aim) { T.cYaw = (T.cYaw || 0) + aim * 0.6; T.hdY = (T.hdY || 0) + aim * 0.3; }
+    lerpPose(p, T, a.ovW, p, UPPER);
+  },
   // ── the pose, every frame before the solve (her definition's pose hook) ──
   pose(P, p, dt) {
     if (!this.on(P)) return;
     // A hit, death or Counter can leave the throw without its catch: never leave the blade stranded in the air.
     if (P.vt && P.state !== 'vThrowC') P.vt = null;
-    const m = this.st(P), a = P.anim, own = (!!a.clip && !a.done) || (!!a.overlay && (a.ovW || 0) > 0.02), v = Math.hypot(P.vx, P.vz), t = P.time; // (an upper-body overlay too: a parry on the move is one, and the layers were drawing over it)
+    const m = this.st(P), a = P.anim, own = (!!a.clip && !a.done) || (!!a.overlay && (a.ovW || 0) > 0.02 && !this.benchOn(P)), v = Math.hypot(P.vx, P.vz), t = P.time; // (an upper-body overlay too: a parry on the move is one, and the layers were drawing over it)
     if (m.brake && !m.brake.done && !this.brakeLive(P)) this.cutBrake(P); // (any other input ends the brake on its frame; a finished one draws its last frame, and the stand takes its boots from it: settleFeet)
     m.breath += dt * (P.hp < 30 ? 7.5 : 2.6);
     const free = (P.state === 'free' || P.state === 'vImpaleCharge') && !own, W = m.w; // (the thrust's charge runs on her own legs)
