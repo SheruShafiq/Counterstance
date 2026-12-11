@@ -12,9 +12,10 @@ const Menu = {
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
-    on('m-continue', () => { const save = store.get(Campaign.SAVE, null); Loading.run(() => Campaign.start(save), undefined, save ? null : (p) => PlaceWarm.fall(p)); }); // (no save: a new campaign, its fall rehearsed first)
-    on('m-story', () => (typeof Descent !== 'undefined' && Descent.on() ? (WGPU.Fall && WGPU.Fall.pre || !window.CS_GPU ? setTimeout(() => Campaign.start(), 30) : Loading.run(() => Campaign.start(), undefined, (p) => PlaceWarm.fall(p))) : Loading.run(() => Campaign.start()))); // (from the title's row the fall is rehearsed before its dive, js/title.js; here only if something else pressed it) // (the descent: no loading veil, the work done under the title's flash, its own build compiling the scene as the fall lights it, js/descent.js build; a second compile here, after the fall had hidden the town and its two lights, made 55 programs keyed for no lights that nothing drew with, 2026-11-23; 2026-10-13: "why's there a loading screen")
-    on('m-town', () => Campaign.openLocations());
+    const DEMO_LOCKED = true; // (demo branch, the user 2026-12-11: "the main campaign and stuff locked, only playground and arcade enabled")
+    if (!DEMO_LOCKED) on('m-continue', () => { const save = store.get(Campaign.SAVE, null); Loading.run(() => Campaign.start(save), undefined, save ? null : (p) => PlaceWarm.fall(p)); }); // (no save: a new campaign, its fall rehearsed first)
+    if (!DEMO_LOCKED) on('m-story', () => (typeof Descent !== 'undefined' && Descent.on() ? (WGPU.Fall && WGPU.Fall.pre || !window.CS_GPU ? setTimeout(() => Campaign.start(), 30) : Loading.run(() => Campaign.start(), undefined, (p) => PlaceWarm.fall(p))) : Loading.run(() => Campaign.start()))); // (from the title's row the fall is rehearsed before its dive, js/title.js; here only if something else pressed it) // (the descent: no loading veil, the work done under the title's flash, its own build compiling the scene as the fall lights it, js/descent.js build; a second compile here, after the fall had hidden the town and its two lights, made 55 programs keyed for no lights that nothing drew with, 2026-11-23; 2026-10-13: "why's there a loading screen")
+    if (!DEMO_LOCKED) on('m-town', () => Campaign.openLocations());
     on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
     on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
     on('m-hero', () => { Player.setHero(Settings.get('hero') === 'clyde' ? 'vee' : 'clyde', true); this.refreshTitle(); }); // who you play, on the title (the user, 2026-10-12: "Why is there still a setting called play as clyde??"); V in the Playground
@@ -85,6 +86,9 @@ const Menu = {
       $('m-story-s').textContent = 'Chapter 1 · play together · both meet at area exits';
       $('m-arcade-s').textContent = Net.role === 'guest' ? 'Together · join your partner, or start a run' : 'Together · waves scale for two';
     }
+    // (demo branch: the campaign and the town shown, locked; Arcade, the Playground, the hero, co-op and Settings open)
+    $('m-continue').hidden = true;
+    for (const id of ['m-story', 'm-town']) { $(id).disabled = true; $(id).setAttribute('aria-disabled', 'true'); $(id).style.opacity = '0.4'; $(id).querySelector('.mi-s').textContent = 'Locked in the demo'; }
     // a phone's words have no keys in them (2026-10-17: the user's wife had "a lot of trouble navigating the menu"; "Enter" and "F2" on an iPhone),
     // and the Playground says it's where the enemies are summoned
     const tch = typeof Touch !== 'undefined' && Touch.on, sel = tch ? 'Tap' : 'Enter';

@@ -11,7 +11,7 @@
 'use strict';
 
 const Route = {
-  MODES: ['playground', 'arcade', 'town', 'story', 'continue', 'settings', 'cycle'],
+  MODES: ['playground', 'arcade', 'settings'], // (demo branch: the campaign, the town and the cycle locked; their links land on the title)
   wrote: null,
   parse(h) {
     const p = String(h || '').replace(/^#\/?/, '').toLowerCase().split('/').filter(Boolean); if (!p.length || !this.MODES.includes(p[0])) return null;

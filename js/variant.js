@@ -21,7 +21,8 @@ const Variant = {
     // (2026-11-23 / 2026-12-03, Void-Ronin Shotgunner: bare circuit torso + existing prints, sculpted topknot head, braided dark rope obi,
     // pleated hakama + waist flaps, left obsidian cyber-gauntlet, right forearm wraps + bicep band, dark cyber-greaves & heavy treaded boots;
     // B is now default, with A preserved as Legacy in Try options)
-    cLook: { def: 'B', name: 'His look', short: 'Look', group: 'clyde',
+    // (demo branch, the user 2026-12-11: "today's everything + the old approved Clyde model": Legacy, as he shipped 2026-11-26)
+    cLook: { def: 'A', name: 'His look', short: 'Look', group: 'clyde',
       opts: [['A', 'Legacy', 'the earlier suit, baggy cargo joggers and leg wraps'], ['B', 'Void-Ronin', 'bare circuit torso, braided dark rope obi, pleated hakama, left cyber-gauntlet, obsidian cyber-greaves and treaded boots']],
       onSet() { applyClydeBody(); Variant.rebuild('clyde'); } }, // (his build changes with it: dress.js CLYDE_B_BUILD)
     // (2026-12-10, the director: "speed vault is good I think, keep that and cleanup the rest of the try options". Vault → A Speed vault,
