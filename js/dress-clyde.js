@@ -1,18 +1,18 @@
-// ─── Counterstance · Clyde 7755 Tank (DRAFT v6 Clean Rebuild, cLook = 'C', 2026-12-10) ─────────────────────────────────
+// ─── Counterstance · Clyde 7755 Tank (DRAFT v8, cLook = 'C', 2026-12-11) ─────────────────────────────────────────────
 // Clean, zero-clipping, zero-clutter rebuild across all 6 perspectives (front, 3/4, left/right side, back, top):
 //   - Proportions & Scale: ~2.15 m crown (+39 cm over Vee), proportional commanding ~8.5-head anime hero build (headR 0.114),
 //     clean V-taper torso strictly inside shoulder joints (sw 0.242 > chest 0.232 -> ZERO armpit creases or shoulder striping!),
 //     clean legRad driven 100% from BODY_SHEET.clydeC (ZERO rear butt shark-fin spike!), starless pure void-black suit with
 //     crisp symmetric PCB chest/spine circuit bus & glowing lumbar core.
-//   - Head, Chin & Neck: balanced proud masculine neck (centered, smooth ~28-deg trapezius, ~4 cm natural chin overhang —
-//     NO pinched turtle-neck, NO hunchback ramp, NO sinking chin!), smooth faceless mask, flush temple neural bars.
+//   - Head, Chin & Neck: (v8) the C3 sheet's long block head in profile, its face plane upright and 6 cm ahead of the neck, the
+//     neck entering under the skull's back half (CLYDE_C_HEAD_FWD); smooth faceless mask, flush temple neural bars.
 //   - Hair: clean high-res swept-back combed scalp cap (NO bumpy sausage crown clumps!), ONE razor-sleek non-clipping anime
 //     face-framing scythe bang computed directly outside skullFn (+12% clearance -> ZERO face clipping!), and a sleek, cohesive
 //     layered flame-bladed anime ponytail plume (compact from Front & Back, sweeping waterfall from Side & 3/4, clean from Top!).
 //   - Arms & Hands: heroic buff deltoids/biceps tapering smoothly into athletic forearms, sleek outer-face monolith cyberdeck
 //     (matching right forearm silhouette balance), minimal twin right wrist cuffs, & sculpted graceful stylized anime hands.
-//   - Lower Body: tailored matte charcoal architectural techwear trousers (ONE clean unified shade — ZERO jagged fold patches,
-//     ZERO floating front shards, ZERO clownish balloons!), flush integrated A-line hip wing-panels starting directly from under
+//   - Lower Body: (v8) near-black matte padded pressure trousers, the seat padded front and back, quilted bands from mid-thigh and
+//     two deeper rolls at the knee into the cinch; hard black A-line hip wing-panels (armour) starting directly from under
 //     the belt (ZERO floating saddlebag gap!), sleek knee-cinch cuff straps, & clean non-clipping exposed-frame bionic legs
 //     (sleek tucked lateral stabilizer linkages, twin chrome-steel Achilles pistons, front tibial damper notch, & sleek cyber-feet).
 //   - Custom Heroic Poses: tall straight-legged A-stance turnaround, grounded commanding idle, tall heavy walk, & driving run.
@@ -57,18 +57,20 @@
   // as the chest so he is a barrel, not a board; the chest still leads the back, so no hunch)
   const CLYDE_C_TORSO = [
     [-0.26, 0.036, 0.042, 0.054, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [-0.20, 0.090, 0.090, 0.104, 0, 0.008, 0.42, 0.4, 0.85, 0.14],
-    [-0.11, 0.148, 0.122, 0.136, 0, 0.016, 0.42, 0.4, 0.85, 0.14],
-    [-0.03, 0.156, 0.124, 0.138, 0, 0.010, 0.42, 0.4, 0.85, 0.14],
-    [0.06, 0.154, 0.118, 0.126, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.16, 0.152, 0.116, 0.118, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.28, 0.172, 0.136, 0.124, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.42, 0.206, 0.158, 0.140, 0, 0, 0.30, 0.14, 0.85, 0.1],
-    [0.55, 0.236, 0.158, 0.152, 0.010, 0, 0.40, 0.16, 0.85, 0.1],
-    [0.625, 0.248, 0.160, 0.158, 0.024, 0, 0.60, 0.18, 0.85, 0.1],
-    [0.68, 0.256, 0.158, 0.162, 0.032, 0, 0.90, 0.18, 0.85, 0.1],
-    [0.78, 0.260, 0.150, 0.164, 0.034, 0, 1.25, 0.18, 0.85, 0.1],
-    [0.86, 0.254, 0.136, 0.156, 0.028, 0, 1.40, 0.18, 0.85, 0.1],
+    // (d23, the director: "from the side he looks bizarrely thin". The C3 sheet's front runs straight down from the pecs to the belt,
+    // a barrel; his tucked in 4-7 cm under the chest. Front +2-5 cm from the pecs to the belt, the upper back +0.6 cm)
+    [-0.20, 0.090, 0.104, 0.104, 0, 0.008, 0.42, 0.4, 0.85, 0.14],
+    [-0.11, 0.148, 0.160, 0.136, 0, 0.016, 0.42, 0.4, 0.85, 0.14],
+    [-0.03, 0.156, 0.172, 0.120, 0, 0.004, 0.42, 0.4, 0.85, 0.14],
+    [0.06, 0.154, 0.174, 0.118, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.16, 0.152, 0.168, 0.118, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.28, 0.172, 0.174, 0.124, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.42, 0.206, 0.190, 0.142, 0, 0, 0.30, 0.14, 0.85, 0.1],
+    [0.55, 0.236, 0.186, 0.154, 0.012, 0, 0.40, 0.16, 0.85, 0.1],
+    [0.625, 0.248, 0.182, 0.160, 0.026, 0, 0.60, 0.18, 0.85, 0.1],
+    [0.68, 0.256, 0.174, 0.170, 0.034, 0, 0.90, 0.18, 0.85, 0.1],
+    [0.78, 0.260, 0.160, 0.176, 0.036, 0, 1.25, 0.18, 0.85, 0.1],
+    [0.86, 0.254, 0.140, 0.168, 0.028, 0, 1.40, 0.18, 0.85, 0.1],
   ];
 
   // Proud, upright, commanding Alien-X trapezius & plumb vertical neck (dz above J.neck):
@@ -81,9 +83,9 @@
     [0.056, 0.158, 0.066, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.086, 0.106, 0.050, 0.075, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.114, 0.084, 0.043, 0.066, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.144, 0.078, 0.041, 0.064, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.176, 0.072, 0.038, 0.062, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.208, 0.064, 0.035, 0.058, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.144, 0.078, 0.045, 0.060, 0, 0, 0.42, 0.4, 0.85, 0.14], // (d23: the neck's top leans forward into the skull, which sits
+    [0.176, 0.072, 0.050, 0.054, 0, 0, 0.42, 0.4, 0.85, 0.14], // 6 cm ahead of it: the nape runs straight up into the occiput)
+    [0.208, 0.064, 0.058, 0.046, 0, 0, 0.42, 0.4, 0.85, 0.14],
   ];
 
   // Bold, wide, 100% symmetric Year 7755 Cyber-Architect PCB chest & spine bus (cleanly framed on broad front pecs & back lats!)
@@ -165,18 +167,22 @@
     square: 0.34, // crisp angular stylized masculine cheekbones & jaw corner (NO soft egg oval!)
     wide: 1.15,
     sections: [
-      [-1.00, 0.155, 0.505, 0.255], // crisp chiseled stylized chin (sharp from Front, 3/4, AND Side!)
-      [-0.93, 0.250, 0.560, -0.025], // clean shallow angled jawline sweeping smoothly to defined jaw corner!
-      [-0.78, 0.395, 0.600, -0.345], // defined masculine angular jaw corner
-      [-0.56, 0.510, 0.620, -0.605], // strong stylized cheekbone plane
-      [-0.32, 0.580, 0.626, -0.780],
-      [-0.08, 0.612, 0.634, -0.900],
-      [0.14, 0.626, 0.636, -0.980],
-      [0.36, 0.630, 0.622, -1.000],
-      [0.58, 0.592, 0.574, -0.935],
-      [0.79, 0.478, 0.448, -0.775],
-      [0.93, 0.278, 0.215, -0.445],
-      [1.00, 0.020, -0.045, -0.160],
+      // (d23, the director: "his face also looks bizarre from the sides". The C3 sheet's head in profile is a long block, 22 cm from
+      // face to occiput at the eyes (his was 17.6), its face plane upright from brow to jaw, the chin a little behind it, the jaw's
+      // underside running back up to the neck, the lower back of the skull full down to the nape. Faces forward +0.14-0.20, the lower
+      // back filled; the whole head also sits 6 cm ahead of the neck, CLYDE_C_HEAD_FWD)
+      [-1.00, 0.155, 0.620, 0.400], // the chin's pad, a little behind the face plane
+      [-0.93, 0.250, 0.700, 0.120], // the jaw's underside, rising back to the neck
+      [-0.78, 0.395, 0.760, -0.220],
+      [-0.56, 0.510, 0.800, -0.660],
+      [-0.32, 0.580, 0.820, -0.900], // the face plane, upright; the skull full behind, down to the nape
+      [-0.08, 0.612, 0.820, -0.970],
+      [0.14, 0.626, 0.800, -1.000],
+      [0.36, 0.630, 0.760, -1.000],
+      [0.58, 0.592, 0.680, -0.935],
+      [0.79, 0.478, 0.540, -0.775],
+      [0.93, 0.278, 0.280, -0.445],
+      [1.00, 0.020, -0.040, -0.160],
     ],
   };
 
@@ -966,15 +972,16 @@
   HeroFigure.prototype.clydeTankClothes = function clydeTankClothes(T, loft, mesh, cloth) {
     const P = this.parts, LR = this.limbR, push = 0.012;
     const noFire = { value: new V3() };
-    // Rich tailored matte slate-charcoal (#29303f) — crisp architectural read, ZERO muddy blob, ZERO jagged fold patches!
-    cloth.uniforms.uAlbedo.value.set('#29303f');
+    // (d23, the director: "the weird blueish gray looks a bit stupid"; his pick, near-black matte padded pressure trousers: almost the
+    // suit's black, no blue in it, told apart by their quilting, the armour panels and the white piping)
+    cloth.uniforms.uAlbedo.value.set('#1b1c20');
     cloth.uniforms.uKeep.value = 0.46;
-    cloth.uniforms.uSheen.value = 0.016;
+    cloth.uniforms.uSheen.value = 0.050; // (the soft sheen that shows each padded band's plane on the black)
     cloth.uniforms.uFireDir = noFire;
     cloth.uniforms.uBandLo.value = 0.78;
     cloth.uniforms.uBandHi.value = 0.96;
 
-    const beltMat = T('#2c3446', { gloss: 0.36, rimK: 1.26, keep: 0.40 });
+    const beltMat = T('#222328', { gloss: 0.36, rimK: 1.26, keep: 0.40 });
     beltMat.uniforms.uFireDir = noFire;
     const plate = this.mMechArmor || this.plateMat(T);
     plate.uniforms.uFireDir = noFire;
@@ -986,12 +993,12 @@
     tiMat.uniforms.uFireDir = noFire;
     const steelMat = this.mMechSteel || T('#909eb8', { gloss: 0.88, rimK: 1.54, keep: 0.62 });
     steelMat.uniforms.uFireDir = noFire;
-    const wingMat = T('#1e2432', { gloss: 0.22, rimK: 1.18, keep: 0.44, side: THREE.DoubleSide });
-    wingMat.uniforms.uSheen.value = 0.016;
+    const wingMat = T('#101114', { gloss: 0.12, rimK: 1.22, keep: 0.44, side: THREE.DoubleSide }); // (d23: hard black armour over the matte cloth)
+    wingMat.uniforms.uSheen.value = 0.020;
     wingMat.uniforms.uFireDir = noFire;
     wingMat.uniforms.uBandLo.value = 0.78;
     wingMat.uniforms.uBandHi.value = 0.96;
-    const strapMat = T('#1b202b', { gloss: 0.28, rimK: 1.18, keep: 0.34 });
+    const strapMat = T('#17181c', { gloss: 0.28, rimK: 1.18, keep: 0.34 });
     strapMat.uniforms.uFireDir = noFire;
 
     const steel = this.steel = Hard.kit(this.dress, SUIT_WHITE.clyde);
@@ -1004,11 +1011,22 @@
     const dip = (th) => 0.015 * lobe(th, Math.PI * 1.5, 0.65);
     const top = (th) => 0.184 - dip(th);
     if (this.skin) {
+      // (d23: padded. The seat and the thighs down to the leg cloth were the skin and 1.2 cm, skin-tight from the side; the C3 sheet's
+      // trousers are full from the belt down. Padding front and back only, so the front view keeps its width; on the thighs th 0 is
+      // forward, on the seat (the torso's rows) π/2; under the belt it fades out, so the belt still closes on the waist)
+      // (the seat's fullness low, at the fold under the glutes, as the sheet's; the front fuller toward the leg cloth it is sewn to)
+      const pad = (c, v, th) => {
+        const leg = c === 4 || c === 5, fwd = leg ? Math.cos(th) : Math.sin(th);
+        const F = Math.max(0, fwd) ** 1.3, B = Math.max(0, -fwd) ** 1.3;
+        if (leg) return push + 0.004 + F * (0.034 + 0.014 * sstep(0.10, 0.21, v)) + B * lerp(0.040, 0.026, sstep(0.06, 0.2, v));
+        if (c === 6) return push + 0.004 + 0.034 * F + 0.040 * B * (1 - sstep(-0.20, -0.08, v));
+        return push + (1 - sstep(-0.04, 0.09, v)) * (0.004 + 0.034 * F);
+      };
       this.shells.push(new Shell(
         this.skin,
         cloth,
         (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.010) || ((c === 4 || c === 5) && v <= 0.21),
-        () => push,
+        pad,
         1,
         8,
       ));
@@ -1064,34 +1082,46 @@
       const slab = new THREE.Mesh(
         clydeArmorSection([
           [-0.013, 0.072, -0.030, 0.030, 0, 0.010, 0.010],
-          [0.020, 0.060, -0.024, 0.024, 0, 0.008, 0.008],
+          [0.008, 0.060, -0.024, 0.024, 0, 0.008, 0.008],
         ], 0),
         plate,
       );
       slab.frustumCulled = false; rg.add(slab);
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.100, 0.008, 0.011), tiMat);
-      rail.position.set(0, 0.013, 0.018); rail.frustumCulled = false; rg.add(rail);
+      rail.position.set(0, 0.013, 0.006); rail.frustumCulled = false; rg.add(rail);
       for (const lx of [-0.026, 0.026]) {
         const led = new THREE.Mesh(new THREE.BoxGeometry(0.019, 0.0036, 0.004), glowMat);
-        led.position.set(lx, -0.009, 0.0215); led.frustumCulled = false; rg.add(led);
+        led.position.set(lx, -0.009, 0.0095); led.frustumCulled = false; rg.add(led);
       }
       this.dress.add(rg);
-      P.push({ k: 'tmount', m: rg, v: 0.138, th: Math.PI * 1.5, off: push + 0.019 });
+      P.push({ k: 'tmount', m: rg, v: 0.138, th: Math.PI * 1.5, off: push + 0.014 }); // (d23: 1.7 cm flatter, the sheet's back curves in at the belt)
     }
 
     // 2. STYLISH, CRISP ARCHITECTURAL TECHWEAR TROUSERS (sleek tailored drape cleanly framed INSIDE bold A-line wing-panels!)
     // [u, outside, inside, front, back]
     // (d19: the C3 sheet's pants are a balloon, fullest just over the knee and gathered hard into it; from the side his were a third
     // thinner than the sheet's. Front and back +3-5 cm, the fullness moved down to the knee, the gather 1 cm inside the cinch)
+    // (d23: deeper again front and back, the bag fullest at the back just over the cinch, as the sheet's hangs over it; the seat above
+    // u 0.21 is the padded shell, eased into these rows from u 0.16)
     const PANT = [
-      [-0.04, 0.126, 0.110, 0.130, 0.132],
-      [0.08, 0.148, 0.118, 0.148, 0.152],
-      [0.20, 0.160, 0.124, 0.160, 0.166],
-      [0.32, 0.168, 0.126, 0.166, 0.172],
-      [0.40, 0.158, 0.120, 0.156, 0.160],
+      [-0.04, 0.126, 0.110, 0.150, 0.150],
+      [0.08, 0.148, 0.118, 0.168, 0.166],
+      [0.20, 0.160, 0.124, 0.180, 0.170],
+      [0.32, 0.168, 0.126, 0.184, 0.174],
+      [0.40, 0.160, 0.122, 0.176, 0.188],
       [0.445, 0.090, 0.088, 0.090, 0.088], // gathered 1 cm INSIDE the knee-cinch cuff (ZERO buckle poke)
       [0.478, 0.086, 0.084, 0.086, 0.084],
     ];
+    // the quilting: padded bands round the leg, sunk seams between them, 4.2 cm apart down the thigh, then two tighter, deeper rolls,
+    // the reinforced knee, gathering into the cinch. 1 at a band's middle, 0 in a seam (the inside of the leg, where they rub, smooth)
+    const QUILT = [0.240, 0.282, 0.324, 0.362, 0.392, 0.418, 0.443]; // (the first seam on the join to the padded seat)
+    const quilt = (u) => {
+      if (u <= QUILT[0] || u >= QUILT[QUILT.length - 1]) return 1;
+      let i = 0;
+      while (u > QUILT[i + 1]) i++;
+      return Math.pow(Math.sin(Math.PI * (u - QUILT[i]) / (QUILT[i + 1] - QUILT[i])), 0.42);
+    };
+    const quiltK = (u) => lerp(0.100, 0.130, sstep(0.36, 0.40, u));
     const pantAt = (u, k) => {
       let i = 0;
       while (i < PANT.length - 2 && u > PANT[i + 1][0]) i++;
@@ -1108,7 +1138,7 @@
     for (const side of ['R', 'L']) {
       const lr = LR['leg' + side], outA = side === 'R' ? Math.PI / 2 : -Math.PI / 2, sg = side === 'R' ? 1 : -1;
       const boneOut = side === 'R' ? -Math.PI / 2 : Math.PI / 2;
-      const l = loft(28, 40, cloth);
+      const l = loft(72, 40, cloth); // (d23: 72 rows, 4-5 to each quilted band)
       P.push({
         k: 'limb',
         ch: 'leg' + side,
@@ -1124,8 +1154,9 @@
           const a = pantAt(u, x > 0 ? 3 : 4), b2 = pantAt(u, z > 0 ? 1 : 2);
           const p = lerp(2.55, 3.15, sstep(0.08, 0.38, u)); // crisp architectural fabric planes (NO round sausage balloons!)
           const box = Math.pow(Math.pow(Math.abs(x) / a, p) + Math.pow(Math.abs(z) / b2, p), -1 / p);
-          const pleat = 0.026 * Math.cos(th * 4 + 0.35 * sg) * sstep(0.12, 0.38, u) * (1 - sstep(0.42, 0.47, u));
-          return box * (1 + pleat);
+          const pleat = 0.010 * Math.cos(th * 4 + 0.35 * sg) * sstep(0.12, 0.38, u) * (1 - sstep(0.42, 0.47, u));
+          const qz = quiltK(u) * (quilt(u) - 0.72) * (1 - 0.7 * Math.max(0, -z) ** 2);
+          return box * (1 + pleat + qz);
         },
       });
 
@@ -1461,7 +1492,7 @@
           q.cLean = -0.006; // subtle proud chest-up poise (ZERO hunch, ZERO backward tilt!)
           q.hdP = 0.000; // chin dead level & commanding
           q.fRx = 0.215; q.fLx = -0.215;
-          q.fRz = 0.00; q.fLz = 0.00;
+          q.fRz = -0.05; q.fLz = -0.05; // (d23: the sheet's lower legs slant back from the knee, the boots under his back)
           q.fRa = 0.20; q.fLa = -0.20;
           // Commanding \ / power-stance arms: hands tuck cleanly INSIDE the massive ~0.87 m deltoid span, elbows aligned naturally!
           q.rR = q.rL = 0.445;
@@ -1476,7 +1507,8 @@
     }
   }
 
-  const _cHa = new V3(), _cHb = new V3(), _cHc = new V3(), _cHm = new THREE.Matrix4();
+  const _cHa = new V3(), _cHb = new V3(), _cHc = new V3(), _cHd = new V3(), _cHm = new THREE.Matrix4();
+  const CLYDE_C_HEAD_FWD = 0.06;
 
   HeroFigure.prototype.update = function updateWithC(J, ent) {
     if (!posesInstalled) installClydeCPoses();
@@ -1495,6 +1527,14 @@
     if (!this.cC) return res;
 
     const s = ent.scale || 1;
+    // (d23) the head, its hair and its tie 6 cm ahead of the neck, along the head's own forward: the C3 sheet's head sits forward of the
+    // neck, the neck entering under its back half. Moved after the figure has placed them (the hair's sway and collision stay in the
+    // head's own frame); only when the update placed them this frame, so a frame it skipped never moves them twice
+    if (this.headM && !(this._cHS && this.headM.position.equals(this._cHS))) {
+      _cHd.set(0, 0, 1).applyQuaternion(this.headM.quaternion).multiplyScalar(CLYDE_C_HEAD_FWD * s);
+      for (const m of [this.headM, this.hairM, this.clumpM, this.tieM]) if (m) m.position.add(_cHd);
+      (this._cHS || (this._cHS = new V3())).copy(this.headM.position);
+    }
     if (this.mSuit?.uniforms?.uTI) this.mSuit.uniforms.uTI.value = Settings.get('bodyMarks');
     if (this.con?.ui) {
       const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk);

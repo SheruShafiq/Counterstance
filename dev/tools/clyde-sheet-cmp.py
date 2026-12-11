@@ -98,6 +98,20 @@ for v, (x0, x1, mir) in VIEWS.items():
             st, en = np.where(e == 1)[0], np.where(e == -1)[0]
             return ' '.join(f'{(b - a) / 6.8:.1f}' for a, b in zip(st, en) if b - a > 3)
         lines.append(f'{name:>7} {sw:7.1f} {rw:7.1f} {d:+7.0f}   [{sa[0]:+4d},{sa[1]:+4d}]  [{ra[0]:+4d},{ra[1]:+4d}]   parts sheet({segs(A)}) render({segs(B)})')
+    if v == 'left_side':  # the whole side profile, finer (faces left: front = the smaller x)
+        lines.append('   side profile, every 0.02 chin-heights: front back (px from the hip centre, 1 px = chin/680)')
+        for k in range(122, 0, -2):
+            f = k / 100
+            y = int(round(860 - f * (860 - 180)))
+            def fb(M2):
+                xs = np.where(M2[y - 1:y + 2].any(0))[0]
+                if not len(xs):
+                    return '   --   --'
+                row = M2[y - 1:y + 2].any(0).astype(int)
+                e = np.diff(np.concatenate([[0], row, [0]]))
+                st, en = np.where(e == 1)[0], np.where(e == -1)[0]
+                return f'{xs[0] - 180:+5d}{xs[-1] - 180:+5d}  ({len(st)} part{"s" if len(st) > 1 else ""})'
+            lines.append(f'   {f:5.2f}  sheet {fb(A):22s} render {fb(B)}')
     rgb = np.full(A.shape + (3,), 245, np.uint8)
     rgb[A & ~B] = (60, 120, 235)   # sheet only: blue
     rgb[B & ~A] = (230, 80, 60)    # render only: red

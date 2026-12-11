@@ -1,5 +1,5 @@
-// Clyde 7755 Alien-X Tank (cLook = 'C', DRAFT) — RTX 4090 6-angle turnaround, close-ups, night Playground, Vee scale, motion & metrics.
-// Usage: node scratch/clyde_redesign/capture_c3.mjs [tag=d2]
+// Clyde 7755 Tank (cLook = 'C', DRAFT) — RTX 4090 6-angle turnaround, close-ups, night Playground, Vee scale, motion & metrics.
+// Usage: node dev/tools/capture-clyde.mjs <tag>  (writes scratch/clyde_redesign/cap_<tag>/; then python dev/tools/clyde-sheet-cmp.py <tag>)
 import '../../dev/tools/hide-windows.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -193,6 +193,20 @@ try {
     }
   }
   await composeGrid(detailTiles, 4, 420, 420, path.join(OUT, `clyde_c3_${TAG}_details.png`), `DRAFT ${TAG.toUpperCase()} — CLYDE 7755 TANK · CLOSE-UP DETAILS`);
+
+  // 2b. Head & neck at six angles, larger (the profile is judged here, not in the 4-wide detail row)
+  const headTiles = [];
+  for (const [hl, deg] of [['FRONT', 0], ['3/4', 40], ['LEFT SIDE', 90], ['REAR 3/4', 140], ['RIGHT SIDE', -90], ['BACK', 180]]) {
+    await page.evaluate(({ deg }) => {
+      window.__deg = deg; window.__top = false;
+      const hy = Player.J.head.y - Viewer.y0;
+      window.__zoom = [hy - 0.08, 0.66 * (920 / 520)];
+      window.__step(2);
+    }, { deg });
+    const buf = await page.screenshot({ type: 'png', clip: { x: 0, y: 200, width: 520, height: 520 } });
+    headTiles.push({ label: `HEAD · ${hl}`, b64: buf.toString('base64') });
+  }
+  await composeGrid(headTiles, 6, 400, 400, path.join(OUT, `clyde_c3_${TAG}_head.png`), `DRAFT ${TAG.toUpperCase()} — CLYDE 7755 TANK · HEAD & NECK`);
 
   // 3. Motion pose check strip (idle, walk, run from multiple angles on neutral sheet!)
   const motionTiles = [];
