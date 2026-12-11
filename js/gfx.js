@@ -90,12 +90,17 @@ const Gfx = {
   aaLive() { return !!(window.WGPU && WGPU.scenePass && WGPU.scenePass.renderTarget); },
   aaSteps() { return window.WGPU && (WGPU.backend === 'webgpu' || (!WGPU.backend && WGPU.adapter && !WGPU.forceGL)) ? 2 : 3; }, // (Off/4x, or Off/2x/4x)
   aaSamples() { if (window.WGPU && WGPU.aaForced0) return 0; const a = Settings.get('aa') | 0; return this.aaSteps() === 2 ? (a > 0 ? 4 : 0) : [0, 2, 4][a] ?? 4; },
-  // (demo branch, 2026-12-11, the user: "I changed the MSAA setting and nothing loads in modes, no characters or models". Changed once
-  // anything has drawn, the scene pass's new depth no longer matched the pipelines already built against the old one (the air's and the
-  // reflections' depth reads: "Sample count (1) of [Texture "depth"] doesn't match expectation (multisampled: 1)"), and every frame after
-  // was refused. So the samples change live only before the first frame; after it the choice is saved and taken at the next launch.)
-  aaPending() { return this.aaLive() && (WGPU.scenePass.renderTarget.samples | 0) !== this.aaSamples(); },
-  applyAA() { if (!this.aaLive()) return; const P = WGPU.scenePass, t = P.renderTarget, n = this.aaSamples(); if ((t.samples | 0) !== n && !(WGPU.frames > 0)) { P.options.samples = n; t.samples = n; t.dispose(); } },
+  // A change of samples changes the scene pass's depth texture from multisampled to not (or back). Every shader that reads that depth (the air,
+  // the reflections) was generated and laid out for the old kind, and three keys its node builds by the material and the scene, not the
+  // texture's samples: they were reused, the device refused every frame after ("Sample count (1) of [Texture "depth"] doesn't match
+  // expectation (multisampled: 1)"), and nothing drew (the user, 2026-12-11). The renderer's context version is part of every render object's
+  // key, so bumping it makes each build again against the new target, made behind the veil (main.js PlaceWarm.warmNow)
+  applyAA() {
+    if (!this.aaLive()) return; const P = WGPU.scenePass, t = P.renderTarget, n = this.aaSamples(); if ((t.samples | 0) === n) return;
+    P.options.samples = n; t.samples = n; t.dispose();
+    if (R.renderer.contextNode) R.renderer.contextNode.needsUpdate = true;
+    if (WGPU.frames > 0 && typeof PlaceWarm !== 'undefined') PlaceWarm.warmNow(); // (made again behind the veil, the place or the title's world: main.js)
+  },
   // bloom at half resolution (Low) or full (High); off is R.render's (it re-enables bloom every frame outside impact frames)
   applyBloom() {
     // r187's bloom node sizes itself to the frame at its own scale: Full is its 0.5 (the look as it is), Half a quarter

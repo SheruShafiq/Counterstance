@@ -95,6 +95,7 @@ const PlaceWarm = {
       // system on its first take), the place's own first frames take it as before)
       const Lg = WGPU.Light; if (Lg && Lg.probe && Lg.env) { try { Lg.probeDue = false; Lg.probe(R); await Gfx.drain(); await this.breath(); Lg.probe(R); Lg.probeAgain = 0; await Gfx.drain(); } catch (e) { Lg.probeDue = true; } }
     }
+    this.warmed = this.key(); // (what this warming covered: isWarm, below)
     p(0.85);
     // the place's own frames drawn behind the veil until they come smooth: what only a real frame does (the shadow maps' pipelines, the speed
     // effects' mattes and echoes, warmed two frames after the warming draw, js/webgpu/speedfx.js, the HUD's first text)
@@ -104,6 +105,20 @@ const PlaceWarm = {
     if (banner && (G.banner === banner || !G.banner)) { banner.t = 0; G.banner = banner; }
   },
   // a co-op guest taken to a place by the host (js/net.js): the same warming behind a veil, the game not held (the host's game goes on)
+  // What the scene pass would draw now, and whether its pipelines have been made: the place, its look, and the renderer's context version (bumped
+  // when every pipeline must be made again: an anti-aliasing change, js/gfx.js applyAA). The title loads the town's first place behind it
+  // without warming it (the boot makes only what the title draws), so a live view of it (the settings' window, js/preview.js) warms it first:
+  // drawn cold, every one of its looks compiled in one frame, "the game is just froze for a good minute" (the user, 2026-12-11)
+  key() { return { layout: World.layout, variant: World.variant || '', ctx: R.renderer && R.renderer.contextNode ? R.renderer.contextNode.version : 0 }; },
+  isWarm() { const w = this.warmed, k = this.key(); return !!w && w.layout === k.layout && w.variant === k.variant && w.ctx === k.ctx; },
+  warmNow() { // the warming behind the loading veil, as a place's is (its first frames are slow by nature), the game not held (the title and
+    // a pause hold it already); whatever Settings → Shader warm-up says, as a cold frame here is the whole place's; the same promise while it runs
+    if (!this.warmP) {
+      const veil = typeof Loading !== 'undefined' && !Loading.busy; if (veil) Loading.show(); const p = veil ? Loading.part('shaders', 1) : undefined;
+      this.warmP = this.warm(p).catch((e) => console.error('place warm', e)).finally(() => { this.warmP = null; if (veil) Loading.hide(); });
+    }
+    return this.warmP;
+  },
   cover() {
     if (!this.wanted() || this.covering || (typeof Loading !== 'undefined' && Loading.busy)) return; this.covering = true;
     Loading.show(); const p = Loading.part('shaders', 1);
