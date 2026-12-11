@@ -114,6 +114,10 @@ const BENCH = (() => {
     BX3: blow(0.07, 0.05, X3_APEX, PD({ hy: -0.17 }, X3_APEX), 0.1, A.R_STRIKE_S, A.R_FOLLOW_S, 1, 0.7),
     BOVH: blow(0, 0, null, null, 0.15, A.R_STRIKE_H, A.R_FOLLOW_H, 0.8, 0.75),
   });
+  // the opening (pass 2): thrown wide open for the whole second, the weight back on the heels, the sword arm flung out and up behind, the
+  // other arm out the far side, the chest square to her and the head knocked back; sagging a little, then back to guard only at the end
+  const OPEN = PD({ hy: -0.1, hz: -0.18, lean: -34, yaw: 10, cYaw: 8, hdP: -34, rR: 0.42, aR: 122, yR: 0.38, bY: 165, bP: 38, bR: 20, rL: 0.4, aL: -112, yL: 0.18, grip: 0, fRx: 0.16, fRz: 0.16, fLx: -0.18, fLz: -0.38 });
+  E_CLIPS.BOPEN = clip(1.0, [K(0.05, OPEN, 'snap'), K(0.82, PD({ hy: -0.16, hz: -0.2, lean: -30, hdP: -26, yR: 0.3, yL: 0.1 }, OPEN), 'linear'), K(1.0, A.R_STANCE, 'inOutSine')]);
   const wind = (setup, hold, apex, sink) => clip(setup + hold, [K(setup, apex, 'outCubic'), K(setup + hold, sink, 'inOutSine')]);
   const H = { range: 2.7, half: 75 };
   const t1 = 0.25 + 0.2 + 0.117;
@@ -529,7 +533,7 @@ class Enemy {
     this.hitFlash = 0.2;
     if (benchParry() && !info.caught) { // (the bench: no posture, no break; a string's last blow or a heavy one, deflected, leaves them open 1 s)
       if (more) { this.vx -= Math.sin(this.yaw) * (info.heavy ? 2.4 : 1.2); this.vz -= Math.cos(this.yaw) * (info.heavy ? 2.4 : 1.2); return; }
-      if (this.bench || info.heavy || (at && at.def && at.def.hits.length > 1)) { this.stagger(1.0, info.heavy ? 9 : 5); if (info.heavy) this.shake(0.18, 0.12); return; }
+      if (this.bench || info.heavy || (at && at.def && at.def.hits.length > 1)) { this.stagger(1.0, info.heavy ? 6 : 5); if (this.bench) this.anim.play(E_CLIPS.BOPEN, 1); if (info.heavy) this.shake(0.18, 0.12); return; } // (pass 2: knocked 1.1 m on the brake, in her reach; the open pose held the whole second)
       this.stagger(0.55, 5); return;
     }
     this.posture += info.heavy ? 2 : 1;
@@ -611,13 +615,15 @@ class Enemy {
     if (broken && !h.light) { Time.freeze(0.06); FX.star(this.x, this.y + 1.1, this.z, 1.4, { color: COL.gold, life: 0.25 }); Cam.addTrauma(0.2); } // (light: one round of a stream; 22 a second each holding the world 60 ms froze Clyde's Dome 60% of the time, 2026-10-03)
     if (this.hp <= 0) { this.die(h); return; }
     this.hitY = h.y ?? null; const thr = h.throw || Reactive.throwFor(this, h, dx / L, dz / L); // (Reactive everything: a hit with no throw of its own may have one, bodies.js)
-    if (thr) this.addThrow(thr); // (resolved with the step's others: a flight or a shove, bodies.js)
+    const benchOpen = this.bench && this.state === 'stagger' && benchParry(); // (the bench's opening: her cuts land in it and it stays open its whole second, in her reach)
+    if (thr && !benchOpen) this.addThrow(thr); // (resolved with the step's others: a flight or a shove, bodies.js)
     if (this.inBody && this.inBody()) return this.bodyHit(h, dx / L, dz / L);
     this.hitSpring(h, dx / L, dz / L); // where it landed: the head snaps back, the chest rocks, a knee gives
     const committed = this.state === 'attack' && this.atk && (this.atk.locked || (this.atk.def && this.atk.def.armor));
     if (h.kind === 'burst' && committed) return;
     if (committed && h.power < 1.4) { this.vx += dx / L; this.vz += dz / L; return; } // the blade is coming regardless — answer it
     if (h.kind === 'recoil') return;
+    if (benchOpen) { this.vx += dx / L * 0.8; this.vz += dz / L * 0.8; if (h.kind !== 'finisher') Sound.enemyHit({ pan: this.pan }); return; }
     if (broken) { this.vx = dx / L * 2; this.vz = dz / L * 2; this.anim.playOverlay(E_CLIPS.FLINCH); this.hitFlash = 1; this.x += dx / L * 0.06; this.z += dz / L * 0.06; return; } // opened: the body still answers every cut
     this.cancelAttack();
     this.state = 'hitstun'; this.stateT = 0; this.stunDur = 0.22 + h.power * 0.12;

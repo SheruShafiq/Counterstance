@@ -271,13 +271,14 @@ try {
   if (WHAT.includes('film') || WHAT.includes('exchange')) {
     for (const [name, atk, bench] of [['exchange_cross', 'cross', true], ['exchange_overhead', 'overhead', true], ['shipped_cross', 'cross', false], ['shipped_overhead', 'overhead', false]]) {
       if (!want(name)) continue;
-      const r = await page.evaluate(({ name, atk, bench }) => {
+      const r = await page.evaluate(({ name, atk, bench, side }) => {
         PB.setup(9, bench); const fx = Math.sin(Player.yaw), fz = Math.cos(Player.yaw);
         const e = Enemies.spawn('duelist', Player.x + fx * 2.6, Player.z + fz * 2.6, { spawn: 'walk' }); e.y = Player.y; e.toIdle(); e.cooldown = 99; e.yaw = Player.yaw + Math.PI; for (let i = 0; i < 20; i++) PB.step();
         e.x = Player.x + fx * 2.2; e.z = Player.z + fz * 2.2; e.vx = e.vz = 0; e.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); // (back in reach: it drifts while it settles)
         Cam.yaw = Player.yaw + Math.PI; for (let i = 0; i < 30; i++) PB.step(); e.x = Player.x + fx * 2.2; e.z = Player.z + fz * 2.2; e.vx = e.vz = 0; // (the play camera behind her, facing him, as a player fights him: settled)
         const def = BENCH[atk], press = new Set(def.hits.map((h) => Math.ceil(h.t * 60 - 1e-6) - 4)), pressed = new Set(), last = Math.ceil(def.hits[def.hits.length - 1].t * 60);
-        const hp0 = Player.hp, ehp0 = e.hp, p0 = Combat.stats.parries, cuts = []; let opened = -1, openFor = 0, cutsIn = 0, openEnd = -1; PB.S.render = true;
+        if (side) { const m = () => [(Player.x + e.x) / 2, (Player.z + e.z) / 2]; PB.S.cam = () => { const [mx, mz] = m(); return { p: [mx + fz * 6.5, Player.y + 1.5, mz - fx * 6.5], at: [mx, Player.y + 1.1, mz], fov: 44 }; }; } // (EXCAM=side: a side camera on the two of them, for a look at the poses)
+        const hp0 = Player.hp, ehp0 = e.hp, p0 = Combat.stats.parries, cuts = []; let opened = -1, openFor = 0, cutsIn = 0, openEnd = -1, o0 = null; const trace = [], hits = []; PB.S.render = true;
         e.startMelee(def); e.atk.locked = true;
         const N = last + 120;
         for (let f = 0; f < N; f++) {
@@ -287,12 +288,13 @@ try {
           if (opened >= 0) PB.keys({ fwd: cuts.length < 2 && f < opened + 60 && dE > 1.9 }); // (in close for two cuts while it's open, then still)
           const eh = e.hp; PB.frame(() => `${name}  ${Variant.label('parry')}  duelist ${e.state}${e.atk ? ' t=' + e.atk.t.toFixed(2) : ''}  HP ${Math.round(e.hp)}  her HP ${Player.hp}`);
           if (opened >= 0 && e.hp < eh && f <= opened + 60) cutsIn++;
-          if (opened < 0 && !e.atk && f > 10) opened = f; if (opened >= 0 && openEnd < 0) { if (e.state === 'stagger') openFor++; if (!/^(stagger|hitstun|hurt)$/.test(e.state)) openEnd = f; }
+          if (opened < 0 && !e.atk && f > 10) { opened = f; o0 = [e.x, e.z]; }
+          if (opened >= 0) { trace.push({ f: f - opened, state: e.state, knock: +Math.hypot(e.x - o0[0], e.z - o0[1]).toFixed(3), dist: +Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(3), hp: Math.round(e.hp), cut: cuts.includes(f) }); if (e.hp < eh) hits.push(f - opened); } if (opened >= 0 && openEnd < 0) { if (e.state === 'stagger') openFor++; if (!/^(stagger|hitstun|hurt)$/.test(e.state)) openEnd = f; }
         }
-        PB.key('attack', false); PB.keys({}); PB.S.render = false;
-        return { parried: Combat.stats.parries - p0, blows: def.hits.length, herHpLost: hp0 - Player.hp, duelistHpLost: Math.round(ehp0 - e.hp), cutsLanded: cutsIn, cutFrames: cuts.map((c) => c - opened), staggerS: +(openFor / 60).toFixed(2), cannotActS: openEnd < 0 ? null : +((openEnd - opened) / 60).toFixed(2), stateAfterOpening: e.state, camDist: +Cam.dist.toFixed(2), duelistDist: +Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(2) };
-      }, { name, atk, bench });
-      await save(name); console.log('  ', name, JSON.stringify(r));
+        PB.key('attack', false); PB.keys({}); PB.S.render = false; PB.S.cam = null;
+        const stag = trace.filter((q) => q.state === 'stagger'); const pre = trace.filter((q) => hits.length ? q.f < hits[0] : true); return { knockbackM: pre.length ? Math.max(...pre.map((q) => q.knock)) : null, knockbackWithCutsM: stag.length ? Math.max(...stag.map((q) => q.knock)) : null, distAtCuts: trace.filter((q) => q.cut).map((q) => q.dist), cutHitFrames: hits, trace, parried: Combat.stats.parries - p0, blows: def.hits.length, herHpLost: hp0 - Player.hp, duelistHpLost: Math.round(ehp0 - e.hp), cutsLanded: cutsIn, cutFrames: cuts.map((c) => c - opened), staggerS: +(openFor / 60).toFixed(2), cannotActS: openEnd < 0 ? null : +((openEnd - opened) / 60).toFixed(2), stateAfterOpening: e.state, camDist: +Cam.dist.toFixed(2), duelistDist: +Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(2) };
+      }, { name, atk, bench, side: process.env.EXCAM === 'side' });
+      await save(name + (process.env.EXCAM === 'side' ? '_side' : '')); fs.writeFileSync(path.join(OUT, `${name}.json`), JSON.stringify(r, null, 1)); { const { trace, ...rest } = r; console.log('  ', name, JSON.stringify(rest)); }
     }
     // tumble_recover: the input test's sprint past the cross, filmed: hit 2 throws her down, a press 0.20 s in, hit 3 deflected, up
     for (const view of ['play', 'side']) {
