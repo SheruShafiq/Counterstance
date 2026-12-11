@@ -89,7 +89,7 @@ try {
         if (Player.state === 'stumble' && was !== 'stumble' && tumbleAt < 0) { tumbleAt = f; hitSpeed = +spd.toFixed(2); }
         if (tumbleAt >= 0 && pressed < 0 && Player.state === 'stumble' && Player.stateT >= 0.2 - 1e-6) { Input.press('parry'); pressed = f; pressT = Player.stateT; }
         if (tumbleAt >= 0 && upAt < 0 && Player.state === 'free') upAt = f;
-        log.push([f, Player.state, +Math.hypot(Player.vx, Player.vz).toFixed(2), Player.hp, Combat.stats.parries - p0, e.atk ? e.atk.next : '-']);
+        log.push([f, Player.state, +Math.hypot(Player.vx, Player.vz).toFixed(2), Player.hp, Combat.stats.parries - p0, e.atk ? e.atk.next : '-', Player.J ? +(Player.J.hip.y - Player.y).toFixed(3) : null, Player.J ? +(Player.J.head.y - Player.y).toFixed(3) : null]);
       }
       PB.S.render = false;
       return { speedAtHit: hitSpeed, tumbled: tumbleAt >= 0, pressSInto: pressT == null ? null : +pressT.toFixed(3), parried: Combat.stats.parries - p0, hpLost: hp0 - Player.hp, upAtFrame: upAt, tumbleAtFrame: tumbleAt, stateAfter: Player.state, log: log.filter((q, i) => i % 3 === 0 || (tumbleAt >= 0 && Math.abs(q[0] - tumbleAt) < 30)) }; };

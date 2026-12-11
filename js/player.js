@@ -723,14 +723,16 @@ const Player = {
     this.parrySide = this.time - this.lastParryAt < 0.6 ? 1 - this.parrySide : (chance(0.5) ? 1 : 0);
     this.lastParryAt = this.time; this.prevParryAt = this.time;
     if (this.state === 'attack' || this.state === 'iaiCharge') { this.state = 'free'; this.attack = null; }
-    if (this.state === 'stumble' && this.onGround) { this.state = 'free'; this.stateT = 0; this.tumble = null; if (this.vm) this.vm.ld = null; } // (a clean parry from the ground: straight back up)
+    const rise = this.state === 'stumble' && this.onGround && this.hero === 'vee' && typeof VeeMove !== 'undefined';
+    if (this.state === 'stumble' && this.onGround) { this.state = 'free'; this.stateT = 0; this.tumble = null; if (this.vm) this.vm.ld = null; } // (a clean parry from the ground: free at once)
     const dy = s.y - (this.y + 1.25), two = cls === 'heavy' ? 'medium' : cls; // (heavy: the two-handed cross)
     { const rx = -Math.cos(this.yaw), rz = Math.sin(this.yaw); this.benchSide = (s.fx - this.x) * rx + (s.fz - this.z) * rz >= 0 ? 1 : -1; } // (the blow's side: +1 her right)
-    const sweep = !still && this.hero === 'vee' && typeof VeeMove !== 'undefined'; // (moving: the blade swept forward across her path, veemove.js benchSweep)
-    const c = sweep ? VeeMove.benchSweep(cls === 'heavy', this.benchSide) : this.def.parryClip(this, two, dy, (arr) => arr[this.parrySide % arr.length], s);
-    if (c) { if (still) this.anim.play(c, 1); else this.anim.playOverlay(c); }
+    const sweep = !rise && !still && this.hero === 'vee' && typeof VeeMove !== 'undefined'; // (moving: the blade swept forward across her path, veemove.js benchSweep)
+    const c = rise ? VeeMove.benchRise() : sweep ? VeeMove.benchSweep(cls === 'heavy', this.benchSide) : this.def.parryClip(this, two, dy, (arr) => arr[this.parrySide % arr.length], s);
+    if (rise) { this.anim.play(c, 1); if (sp <= 3) this.faceTo(s.fx, s.fz); VeeMove.st(this).tumOut = 0; } // (from the floor: the rising deflect, the whole body; veemove.js benchRise)
+    else if (c) { if (still) this.anim.play(c, 1); else this.anim.playOverlay(c); }
     if (sweep) this.benchAim = 0; // (the sweep carries its own chest turn)
-    this.benchOv = still ? null : this.anim.overlay; this.benchHold = cls === 'heavy' ? 0.05 : 0.033; this.benchAt = this.time;
+    this.benchOv = still || rise ? null : this.anim.overlay; this.benchHold = cls === 'heavy' ? 0.05 : 0.033; this.benchAt = this.time;
     if (!this.onGround) { this.airJumps = 1; this.airDash = 1; }
     { const L = Math.hypot(this.x - s.fx, this.z - s.fz) || 1; this.ribbonKick([(this.x - s.fx) / L, 0.2, (this.z - s.fz) / L], heavy ? 0.12 : 0.08); }
   },

@@ -771,6 +771,16 @@ const VeeMove = {
     const UP = PD({ hy: -0.48, hz: 0.04, lean: 34, roll: -8, yaw: -6, cYaw: 0, hdP: 8, hdY: 0, rR: 0.42, aR: 70, yR: -0.3, bY: 150, bP: -10, rL: 0.34, aL: -40, yL: -0.5, fRx: 0.16, fRz: 0.3, fRy: 0, fLx: -0.15, fLz: -0.24, fLy: 0, sq: 1 }, SKID);
     return { SKID, SLAM, TUCK, UP };
   })(),
+  // a clean parry from the ground (player.js benchDeflect): the deflect is instant and she is free at once; the picture rises: the blade swept
+  // up from low behind her through the blow as she comes off the floor, on her feet in ~0.18 s, the blade high, then back to guard
+  benchRise() {
+    return this._rise || (this._rise = clip(0.42, [
+      K(0.04, PD({ hy: -0.5, hz: 0.02, lean: 30, yaw: -14, cYaw: -10, hdP: 4, hdY: 8, rR: 0.36, aR: 104, yR: -0.48, bY: 160, bP: -30, bR: 60, rL: 0.32, aL: -50, yL: -0.5, grip: 0, lY: 0, lP: -30, fRx: 0.16, fRz: 0.3, fLx: -0.15, fLz: -0.24, sq: 0.94 }), 'outQuad'),
+      K(0.09, PD({ hy: -0.28, hz: 0.06, lean: 12, yaw: 6, cYaw: 8, hdP: -2, hdY: 4, rR: 0.56, aR: 24, yR: -0.02, bY: 36, bP: 44, bR: 60, rL: 0.3, aL: -70, yL: -0.36, grip: 0, lY: 0, lP: -30, fRx: 0.15, fRz: 0.24, fLx: -0.15, fLz: -0.2 }), 'snap', 1),
+      K(0.18, PD({ hy: -0.04, hz: 0.04, lean: -4, yaw: 18, cYaw: 16, hdP: -6, hdY: 0, rR: 0.5, aR: -24, yR: 0.42, bY: -40, bP: 72, bR: 60, rL: 0.3, aL: -80, yL: -0.3, grip: 0, lY: 0, lP: -30, fRx: 0.14, fRz: 0.2, fLx: -0.15, fLz: -0.18 }), 'outCubic', 0.5),
+      K(0.42, A.STANCE, 'inOutSine', 0.5),
+    ]));
+  },
   benchTumble(P, p, dt) {
     if (!this.on(P)) return; const m = this.st(P), T = this.TUMBLE;
     if (P.state === 'stumble' && P.tumble) {
