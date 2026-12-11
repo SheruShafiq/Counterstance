@@ -76,7 +76,7 @@ const TEACH_ROWS = [
   { id: 'blink', word: 'BLINK', hero: 'vee', group: 'Fight', un: 'blink', keys: () => tL('attack'), does: 'The beam found someone: behind them before they turn.' },
   { id: 'melee', word: 'THE BOOT', hero: 'clyde', group: 'Fight', un: 'string', keys: () => tL('melee'), does: 'The boot. At a prop: tap to kick it along, hold to lift it, then fire or the boot throws it.' },
   { id: 'use', word: 'POUR IN', group: 'Weight', un: 'heal', keys: () => `HOLD ${tL('use')}`, does: 'While an ability is chosen: pour more Weight into it.' },
-  { id: 'swap', word: 'SWAP HERO', group: 'Other', keys: () => tL('swap'), does: 'Swap to the other hero (solo, with the partner beside you).' },
+  { id: 'swap', word: 'SWAP HERO', group: 'Other', keys: () => tL('swap'), does: 'Swap between Vee and Clyde where you stand, mid-fight (solo: one health between them; in co-op each of you is one hero).' },
   { id: 'moves', word: 'THIS LIST', group: 'Other', keys: () => '?', does: 'This list, any time in play.' },
 ];
 

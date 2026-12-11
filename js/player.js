@@ -130,7 +130,7 @@ const Player = {
     this.rustFlash = Math.max(0, this.rustFlash - dtReal * 4);
     if (Time.hitstop <= 0) this.dodgeRewardT = Math.max(0, this.dodgeRewardT - dtReal);
     Boss.mash(); // (held in a phase boss's grip: every press loosens it, boss.js)
-    if (Input.take('swap', 0.1) && this.state !== 'ride') Bot.swap();
+    if (Input.take('swap', 0.1) && this.state !== 'ride' && !Bot.swap()) this.soloSwap(); // (V: the partner swap with the partner in the page, else the solo hot swap: heroes.js)
     if (Cycle.trip && !Cycle.mine) Cycle.remount(this); // thrown off the cycle: one press of use and back on (cycle.js) // V: the other hero, in solo with the partner (CS-033, bot.js)
     if (this.state !== 'dead' && this.state !== 'release' && Input.take('parry', 0.1)) this.tryParry();
     if (this.state === 'gather') this.gatherReal(dtReal);
