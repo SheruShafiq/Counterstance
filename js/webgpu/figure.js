@@ -7,7 +7,7 @@
 // The sums are in the old picture's units, where 1 is white on screen, and are scaled at the end by the camera's white
 // (Light.whiteNode), as every unlit thing of the old game is (boot.js).
 import * as T from 'three/webgpu';
-import { Fn, If, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, cameraProjectionMatrix, modelViewMatrix, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize, cross, positionGeometry, positionLocal, normalWorld, time } from 'three/tsl';
+import { Fn, If, texture, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, cameraProjectionMatrix, modelViewMatrix, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize, cross, positionGeometry, positionLocal, normalWorld, time } from 'three/tsl';
 import { Light } from './light.js';
 
 // the club slice's figure law (?slice=club, 2026-11-28; dev/targets/club_fight_close.jpg): every enemy a Taken shade, smooth slate-charcoal
@@ -109,10 +109,17 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
       let alb = r('uAlbedo', 'color', vec3(0.53)), sheen = both('uSheen', 0);
       const fabric = cast ? attribute('aCol', 'vec3') : null; if (fabric) { alb = alb.mul(fabric); if (geo && geo.getAttribute('aFinish')) sheen = sheen.add(attribute('aFinish', 'float')); } // (a finish only where the cast's geometry carries one)
       let albCol = alb; if (rootK !== null) { const root = smoothstep(0.78, 1, uv().y); albCol = mix(alb, r('uScalp', 'color', alb), root); sheen = sheen.add(root.mul(rootK)); }
-      // (uSheetW, only on a material that carries it (Clyde's body study X, js/dress-clyde.js): the contour widened into side planes, white on
-      // the share uSheetW of each form that turns sideways from the eye (the normal along the view's horizontal right), edged crisp; a slope
-      // facing up or down stays dark, as the panels on the reference sheets do. Every other material's graph is unchanged)
-      if (sheet) { const q = max(nv, 0).mul(max(nv, 0)); band = float(1).sub(smoothstep(0.75, 2, q.div(max(fwidth(q), 1e-5)))); if (U.uSheetW) { const side = abs(dot(n, normalize(cross(vec3(0, 1, 0), V).add(vec3(1e-4, 0, 0))))), lo = float(1).sub(f('uSheetW', 0)); band = max(band, smoothstep(lo, lo.add(0.03), side)); } } // (the sheet's narrow contour: about a pixel and a half wide at any distance)
+      if (sheet) {
+        const q = max(nv, 0).mul(max(nv, 0));
+        band = float(1).sub(smoothstep(0.75, 2, q.div(max(fwidth(q), 1e-5))));
+        if (U.uSheetW) {
+          // A broader silver edge on the limbs, with a much narrower band on the face and trunk.
+          const width = f('uSheetW', 0);
+          const cut = U.uMaskScale ? width : width.mul(mix(1, 0.46, attribute('aRest', 'vec4').w));
+          const facing = abs(dot(normalize(n), V));
+          band = max(band, smoothstep(cut, cut.add(0.055), facing).oneMinus());
+        }
+      }
       else { const lo = bLo.add(bSide.mul(float(1).sub(moon)).mul(0.45)); band = smoothstep(lo, lo.add(bHi.sub(bLo)), edge).mul(top); } // (bandSide: the suits' rim wide on the lit side, tapering to points on the far one)
       col = mix(base, albCol, f('uHint', 0).add(f('uKeep', 0))).mul(moon.mul(0.4).add(0.8)); // the dark, with a breath of the colour
       const l = dot(alb, vec3(0.3, 0.59, 0.11)), rimA = alb.mul(max(l, 0.25).div(max(l, 0.001))).mul(1.7).add(0.04), rimK = rimI.mul(f('uRimB', 1)).mul(band), tint = f('uTint', 1);
@@ -178,6 +185,45 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
           const lip = float(1).sub(smoothstep(lw.mul(0.45), lw.mul(1.35), abs(cUv.x.sub(0.2))));
           col = col.add(edgeCol.mul(edgeK).mul(hemLine).mul(shadeK)).add(vec3(1.0, 0.95, 0.9).mul(f('uAccentK', 0.0)).mul(lip).mul(sel).mul(shadeK));
         }
+      }
+      if (U.uComb) {
+        const lock = abs(fract(uv().x.mul(f('uComb', 12))).sub(0.5));
+        const thread = smoothstep(0.478, 0.497, lock).mul(smoothstep(0.22, 0.7, uv().y));
+        col = col.add(vec3(0.17, 0.19, 0.22).mul(thread).mul(lit));
+      }
+      if (U.uGloveEdge) {
+        const finger = step(f('uGloveEdge', 0.087), positionGeometry.y.add(positionGeometry.x.mul(0.45)));
+        col = mix(col, vec3(0.43, 0.49, 0.55).mul(smoothstep(0.34, 0.92, nv).mul(mix(0.42, 1, smoothstep(-0.002, 0.012, positionGeometry.z.negate())))).mul(lit), finger);
+      }
+      if (U.uClydeInk) {
+        const face = !!U.uMaskScale, rest = face ? positionGeometry.mul(r('uMaskScale', 'vec3', vec3(1))) : attribute('aRest', 'vec4');
+        const x = face ? atan(abs(rest.x), max(rest.z, 0.001)).mul(41) : abs(rest.x).mul(418);
+        const y = float(face ? 151 : 1028).sub(rest.y.mul(418));
+        const back = face ? float(0) : step(0, rest.z.negate()).mul(256);
+        const st = vec2(x.min(127).add(back), y.clamp(0, 511)).div(512);
+        const inkValue = texture(U.uClydeInk.value, st).r;
+        const mask = face ? smoothstep(0, 0.037, rest.z).mul(step(y, 211))
+          : smoothstep(0.5, 0.95, rest.w).mul(step(191, y)).mul(step(y, 510)).mul(smoothstep(0.1, 0.65, abs(rest.z)));
+        let paint = inkValue.mul(inkValue).mul(1.15).mul(mask);
+        if (!face) {
+          const p = attribute('aPar', 'vec4'), leg = step(3.5, p.x);
+          const across = abs(p.w).div(max(length(p.zw), 0.001)).mul(100);
+          const limbUV = vec2(across.add(144).add(leg.mul(256)), p.y.clamp(0, 1).mul(500)).div(512);
+          const accent = texture(U.uClydeInk.value, limbUV).r;
+          // Ignore interpolated part indices on the bridges joining limbs to the torso.
+          const limb = step(1.99, p.x).mul(step(p.x, 5.01)).mul(step(0, p.y)).mul(step(abs(fract(p.x.add(0.5)).sub(0.5)), 0.001));
+          paint = max(paint, accent.mul(accent).mul(limb));
+          // The folded underarm bridge has inward-facing triangles. A bright rim there
+          // cuts holes in the chest when the elbow comes down against the ribs.
+          const underarm = smoothstep(0.19, 0.216, abs(rest.x)).mul(smoothstep(0.306, 0.34, abs(rest.x)).oneMinus())
+            .mul(smoothstep(1.43, 1.53, rest.y)).mul(smoothstep(1.62, 1.69, rest.y).oneMinus());
+          col = col.mul(underarm.mul(0.97).oneMinus());
+          paint = paint.mul(underarm.mul(0.65).oneMinus());
+
+        }
+        col = max(col, vec3(0.84, 0.92, 1).mul(paint).mul(lit));
+        // A fine ink contour keeps adjacent white planes separate at the elbow and jaw.
+        col = col.mul(smoothstep(0.04, 0.24, abs(dot(normalize(n), V))).mul(0.9).add(0.1));
       }
       if (look.print && geo && geo.getAttribute('aPrint')) col = col.add(hairPrint(r('uPrintCol', 'color', vec3(1, 0.953, 0.906)), lit));
       if (this.kind === 'suit' && U.uL0) { const m = suitMarks(U, r, stars, arr); col = col.add(r('uLineCol', 'color', vec3(1)).mul(m.lines).mul(f('uLineI', 0.6)).mul(lit).mul(stars ? 0.6 : 1)); if (m.stars) col = col.add(vec3(0.65, 0.72, 0.85).mul(m.stars).mul(lit)); }

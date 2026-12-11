@@ -21,8 +21,7 @@
 //   - Custom Heroic Poses: (v9) a relaxed turnaround, weight on one leg, arms hanging; grounded commanding idle, heavy walk, run.
 //   - (v11) v10's long neck (a periscope) cut back under traps that climb it, the waist in, a chest shelf, less upper-back hump, the
 //     head back over the neck; the figure's real finger hands when free (the paddles only round a grip), half closed in the turnaround.
-//   - Body study X (cLook 'X', EXPERIMENT): this machinery with its own tables, one bare body measured 1:1 off the Alien X sheets,
-//     no clothes, hair, armour or marks; his white side panels as the figure's contour widened (uSheetW, js/webgpu/figure.js).
+//   - Body study X uses the wide-stance turnaround, with its own mask, knot, limb sections and suit art.
 // Isolated here (loaded right after dress-figure.js) so Vee and Clyde A/B remain bit-identical while C is a DRAFT.
 'use strict';
 
@@ -40,11 +39,9 @@
     Variant.defs.cLook.opts.push([
       'X',
       'Body study X (EXPERIMENT)',
-      'a stature experiment, not his look: one bare body measured 1:1 off the Alien X sheets (dev/refs/alienx), no clothes, hair or armour, his side planes as a wide rim',
+      'Clyde in the wide-stance design sheet, with a swept topknot, angular mask, silver panels and a glowing spine circuit',
     ]);
   }
-  // (X, 2026-12-11, the director: "throw the entire CLyde's model in a ditch right now, and try to recreate that Alien X model 1:1".
-  // Look C's machinery with its own tables (CLYDE_X_*); its clothes, hair, armour, circuit marks and boots left off)
   const isClydeX = () => Variant.is('cLook', 'X');
   const isClydeC = () => Variant.is('cLook', 'C') || isClydeX();
 
@@ -166,8 +163,59 @@
     [0.2, 0.088, 0.090, 0.068, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.24, 0.086, 0.090, 0.064, 0, 0, 0.42, 0.4, 0.85, 0.14],
   ];
-  const CLYDE_X_SHEET_W = 0.18; // (the side planes: white on the outer ~30% of each form, where the surface turns sideways from the eye; x6: 0.30 -> 0.18, the sheet's rim is a band 2-3 cm wide)
-  const CLYDE_X_HEAD_FWD = 0.07; // (his skull from 4 cm behind the spine's line to the face 18 cm ahead of it)
+  const CLYDE_X_SHEET_W = 0.515;
+  // Vector lines in the turnaround's pixel units, mirrored about the sternum and spine.
+  // The suit samples the bind pose, so a flexing chest carries its marks with it.
+  let clydeInk;
+  function clydeSheetInk() {
+    if (clydeInk) return clydeInk;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1536;
+    const c = canvas.getContext('2d');
+    c.scale(3, 3);
+    c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512);
+    const fill = (d, col) => { c.fillStyle = col; c.fill(new Path2D(d)); };
+    const wire = (d, w = 1.4) => { c.lineWidth = w; c.strokeStyle = '#fff'; c.stroke(new Path2D(d)); };
+    const ring = (x, y, r, w) => {
+      c.beginPath(); c.arc(x, y, r, 0, TAU);
+      c.lineWidth = w; c.strokeStyle = '#fff'; c.stroke();
+    };
+    const silver = '#929292', shadow = '#252525', steel = '#393939';
+    // Front. Leave the centre of each pectoral black and taper both ends of its lower plane.
+    fill('M7 278 Q15 265 32 265 L98 261 L35 269 Q18 271 7 278', steel);
+    fill('M10 353 L70 356 Q94 341 101 311 L105 327 Q97 351 75 369 Z', silver);
+    fill('M0 281 L1.6 334 L0 344 Z M8 386 Q37 386 58 410 Q77 411 91 376 Q83 411 57 414 Q32 390 8 386', shadow);
+    fill('M0 394 L1.4 423 L0 443 Z M55 429 Q50 467 33 508 Q45 479 47 445 Z', shadow);
+    fill('M109 352 Q95 394 71 413 L84 410 L64 423 L72 421 L67 490 L47 507 L71 499 L78 486 L81 426 L103 382 Z', silver);
+    wire('M18 194 L18 224 L11 233 L11 250 L23 265 M72 230 L62 246 L68 251 L64 262 M51 266 L54 291');
+    ring(54, 294, 2.55, 1.4);
+    fill('M37 213 L43 218 Q86 230 114 252 L95 255 L85 250 L93 247 L48 226 Z', silver);
+    // Mask, sampled separately above the neckline.
+    wire('M9 102 L17 118 L23 120 L23 133 M39 157 L27 171 L21 187 M56 131 L46 131 L35 127 M56 136 L47 136 L37 132', 1.15);
+    ring(23, 135, 1.65, 1); ring(20, 189, 1.6, 1);
+    fill('M46 147 L34 165 L45 159 L42 165 L31 172 L29 179 L41 173 L18 206 L5 209 L19 209 L48 180 L53 146 Z', silver);
+    // Back. The spine trace ends in a hollow lumbar contact.
+    c.translate(256, 0);
+    wire('M0 192 L0 478', 2.5);
+    ring(0, 485, 6.4, 2.6);
+    fill('M44 265 Q94 281 88 324 Q87 349 65 364 Q88 355 94 334 Q102 282 44 265 M16 506 Q22 490 36 488 Z', steel);
+    fill('M99 324 Q95 376 54 441 L66 433 L69 486 L58 505 L77 497 L78 426 L108 355 Z', silver);
+    fill('M62 352 L33 392 L55 368 Z M13 410 L41 439 L24 426 Z', shadow);
+    fill('M37 216 Q75 226 109 250 L92 252 L83 245 L90 245 L51 226 Z', silver);
+    // Limbs use their own longitudinal coordinates, with the rim tapering into the joints.
+    c.setTransform(3, 0, 0, 3, 0, 0);
+    c.translate(144, 0);
+    fill('M97 48 L85 94 L60 122 L78 114 L84 150 L64 197 L87 170 L80 203 L94 180 L93 116 L98 90 Z', silver);
+    fill('M89 183 L74 217 L81 212 L66 276 L82 250 L92 302 L86 228 Z', silver);
+    fill('M52 8 Q81 69 20 111 Q76 92 77 57 Z M37 279 L65 309 L59 296 Z', steel);
+    c.translate(256, 0);
+    fill('M88 58 L80 148 L59 130 L74 171 L76 197 L58 221 L80 210 L90 256 L85 199 L87 167 Z M82 260 L66 295 L83 286 L92 349 Z', silver);
+    fill('M28 199 L49 222 L32 215 Z M36 145 L57 160 L51 159 Z M55 296 L72 278 L60 303 Z', steel);
+    clydeInk = new THREE.CanvasTexture(canvas);
+    clydeInk.flipY = false;
+    return clydeInk;
+  }
+  const CLYDE_X_HEAD_FWD = 0.059; // (his skull from 4 cm behind the spine's line to the face 18 cm ahead of it)
 
   // Bold, wide, 100% symmetric Year 7755 Cyber-Architect PCB chest & spine bus (cleanly framed on broad front pecs & back lats!)
   const CLYDE_C_TRACES = [
@@ -253,13 +301,13 @@
       rows: [
         [0.00, 220, 105, 105, 2.12],
         [0.05, 224, 108, 108, 2.14],
-        [0.12, 224, 110, 110, 2.16],
-        [0.25, 210, 103, 101, 2.16],
-        [0.40, 195, 96, 92, 2.16],
-        [0.55, 200, 101, 95, 2.16],
-        [0.72, 195, 96, 92, 2.16],
-        [0.88, 180, 88, 86, 2.16],
-        [1.00, 168, 82, 82, 2.18],
+        [0.12, 231, 116, 113, 2.16],
+        [0.25, 217, 105, 103, 2.16],
+        [0.38, 181, 90, 90, 2.16],
+        [0.55, 197, 108, 99, 2.16],
+        [0.72, 177, 94, 90, 2.16],
+        [0.88, 153, 85, 82, 2.16],
+        [1.00, 155, 82, 82, 2.18],
       ],
     },
     forearm: {
@@ -270,8 +318,8 @@
         [0.30, 189, 88, 84, 2.24],
         [0.50, 158, 74, 71, 2.24],
         [0.70, 124, 59, 57, 2.22],
-        [0.90, 105, 48, 48, 2.22],
-        [1.00, 100, 46, 46, 2.20],
+        [0.90, 102, 48, 48, 2.22],
+        [1.00, 89, 42, 42, 2.20],
       ],
     },
     thigh: {
@@ -341,6 +389,17 @@
     ],
   };
 
+  HEAD_SHEET.clydeX = {
+    ...HEAD_SHEET.clydeC,
+    eye: [0.66, 1.12, 1.18, 0, -0.07, 0.108],
+    square: 0.46,
+    sections: [
+      [-1, 0.23, 0.68, 0.39], [-0.94, 0.30, 0.73, 0.12],
+      [-0.78, 0.42, 0.76, -0.22], [-0.56, 0.53, 0.79, -0.66],
+      ...HEAD_SHEET.clydeC.sections.slice(4),
+    ],
+  };
+
   // Clean high-res swept-back combed scalp cap with bold sculpted strands converging smoothly into the UPPER-OCCIPUT tie!
   // Zero overlapping forehead leaf clumps -> ZERO hairline speckles or Z-fighting from Front, 3/4, Side, or Top Down!
   const CLYDE_C_CAP = (ph) => {
@@ -360,6 +419,20 @@
 
   // Stylish UPPER-OCCIPUT warrior ponytail (tied cleanly at ~45 deg back-of-head like the design sheets — ZERO pineapple roof tower!)
   const CLYDE_C_BUN = { at: [0, 0.56, -0.96], r: [0.27, 0.25, 0.27], axis: [0, 0.46, 0.89] };
+
+  function clydeSheetLocks() {
+    const lock = (w, worldPts, up, flowK) => ({
+      w, worldPts, up, flowK, flow: true, flame: 2.4, flat: 0.39, blade: true, seg: 18, sides: 10,
+    });
+    return [
+      lock(0.205, [[0.38, 0.71, 0.57], [0.88, 0.57, 0.67], [1.06, 0.04, 0.78],
+        [1.13, -0.59, 0.87], [1.04, -1.16, 0.91], [0.74, -1.67, 0.80]], [0.45, 0, 1], 0.09),
+      lock(0.29, [[0, 0.81, -0.7], [-0.16, 0.59, -1.02], [-0.32, 0.18, -1.22], [-0.46, -0.64, -1.62]], [0.7, 0.5, -1], 0.12),
+      lock(0.25, [[0, 0.81, -0.7], [0.16, 0.51, -1.06], [0.29, 0.18, -1.16], [0.35, -0.53, -1.49]], [0.7, 0.5, -1], 0.11),
+      lock(0.12, [[0, 0.85, -0.7], [-0.05, 0.67, -1.15], [-0.24, 0.21, -1.66]], [0, 1, -0.4], 0.1),
+      lock(0.12, [[0.26, 1.02, -0.9], [0.55, 1.56, -0.94], [0.42, 1.91, -0.96]], [0, 0, 1], 0.02),
+    ];
+  }
 
   function buildClydeTankHair(skullFn, headR) {
     const D = Math.PI / 180, out = [];
@@ -669,8 +742,8 @@
     for (const m of [this.headM, this.hairM, this.clumpM]) {
       if (m) { D.remove(m); m.geometry.dispose(); }
     }
-    this.headKey = 'clydeC';
-    const sheet = HEAD_SHEET.clydeC;
+    this.headKey = this.cX ? 'clydeX' : 'clydeC';
+    const sheet = HEAD_SHEET[this.headKey];
     this.mHead.uniforms.uAlbedo.value.set('#0c0d12');
     this.mHead.uniforms.uKeep.value = 0.0;
     this.mHead.uniforms.uSheen.value = 0.010;
@@ -693,8 +766,11 @@
     capMat.uniforms.uSheen.value = 0.042;
     capMat.uniforms.uFireDir = { value: new V3() };
 
-    this.hairM = mesh(hairGeometry(b.headR, CLYDE_C_CAP, CLYDE_C_COMB, this.skullFn, false, [216, 40, 0.64]), capMat);
-    const hairDefs = buildClydeTankHair(this.skullFn, b.headR);
+    const hairline = this.cX ? (ph) => CLYDE_C_CAP(ph)
+      - 0.09 * Math.exp(-ph * ph / 0.65)
+      - 0.23 * Math.exp(-((Math.abs(ph) - 2.45) ** 2) / 0.21) : CLYDE_C_CAP;
+    this.hairM = mesh(hairGeometry(b.headR, hairline, CLYDE_C_COMB, this.skullFn, false, [216, 40, 0.64]), capMat);
+    const hairDefs = this.cX ? clydeSheetLocks() : buildClydeTankHair(this.skullFn, b.headR);
     this.hairC = clumpHair(b.headR, hairDefs, this.skullFn);
     this.clumpM = mesh(this.hairC.geo, hairMat);
 
@@ -718,7 +794,7 @@
     }
 
     // Sleek metallic brushed-silver/gunmetal upper-occiput ponytail clasp ring + snug hair knot
-    this.hairStyle = { tie: [0.84, 0.44] };
+    this.hairStyle = { tie: this.cX ? [0.70, 0.88] : [0.84, 0.44] };
     const knot = this.tieM = new THREE.Group();
     const claspMat = T('#6b7892', { gloss: 0.78, rimK: 1.48, keep: 0.54 });
     claspMat.uniforms.uFireDir = { value: new V3() };
@@ -734,7 +810,8 @@
     neckH.frustumCulled = false; neckH.quaternion.setFromUnitVectors(new V3(0, 1, 0), ax); neckH.position.copy(ax).multiplyScalar(0.006); knot.add(neckH);
 
     {
-      const BN = CLYDE_C_BUN, hu = b.headR * this.headS[1], g = new THREE.SphereGeometry(1, 44, 28), p = g.attributes.position, ta = this.hairStyle.tie;
+      const BN = this.cX ? { at: [0, 1.29, -0.89], r: [0.52, 0.46, 0.51], axis: [0, 0.78, 0.63] } : CLYDE_C_BUN;
+      const hu = b.headR * this.headS[1], g = new THREE.SphereGeometry(1, 44, 28), p = g.attributes.position, ta = this.hairStyle.tie;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), y = p.getY(i), z = p.getZ(i), lon = Math.atan2(z, x), eq = Math.sqrt(Math.max(0, 1 - y * y));
         const ridge = Math.pow(Math.abs(Math.sin(7.0 * lon + 1.2 * y)), 0.6), r = 1 - 0.06 * (1 - ridge) * Math.pow(eq, 0.7);
@@ -748,8 +825,23 @@
       knot.add(bun);
     }
     D.add(knot);
-    // (X: a bare head. The hair is still made, the figure's update moves and simulates it, but never drawn)
-    if (isClydeX()) for (const m of [capMat, hairMat, claspMat, claspTrim]) m.visible = false;
+    if (this.cX) {
+      capMat.uniforms.uComb = { value: 12 };
+      for (const sign of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 10), claspTrim);
+        ear.position.set(sign * 0.114, -0.022, -0.017);
+        ear.scale.set(0.012, 0.032, 0.014);
+        ear.rotation.x = -0.25;
+        this.headM.add(ear);
+      }
+      this.mHead.uniforms.uClydeInk = { value: clydeSheetInk() };
+      this.mHead.uniforms.uMaskScale = { value: new V3(...this.headS) };
+      for (const m of [capMat, hairMat]) {
+        m.uniforms.uAlbedo.value.set('#262937');
+        m.uniforms.uKeep.value = 0.75;
+        m.uniforms.uRimI.value = 0.32;
+      }
+    }
   };
 
   // ── Sleek Articulated Mechanical Cyber-Foot (proportional athletic length, clean from front, side & back!) ──
@@ -896,8 +988,10 @@
       U.uLen.value.set(b.torso, b.ua + b.fa, b.th + b.sh, (b.neck + b.headR) * 0.8);
       U.uLineCol.value.set(SUIT_WHITE.clyde);
     }
-    if (this.cX) { suit.uniforms.uTN.value = 0; suit.uniforms.uTPN.value = 0; } // (X: no circuit marks, no core)
-    else {
+    if (this.cX) {
+      suit.uniforms.uTN.value = 0; suit.uniforms.uTPN.value = 0;
+      suit.uniforms.uClydeInk = { value: clydeSheetInk() };
+    } else {
       const U = suit.uniforms;
       const sx = b.sw / 0.194, sy = b.torso / 0.485;
       const TP = CLYDE_C_TRACES.map((q) => ({
@@ -954,9 +1048,16 @@
     this.neck.mesh.visible = false;
     this.ribbonBind = this.skin.b;
 
-    // (X: the wedge foot of the October Alien X sculpt (dress-builds.js wedgeFootGeometry); x6, the sheet's side view: 33 cm from the
-    // heel's back to the toe, 12.4 across, 18 high at the ankle, the top a full curve down to the toe)
-    for (const side of ['R', 'L']) P.push(this.cX ? { k: 'boot', side, m: mesh(wedgeFootGeometry(0.330, 0.080, 0.062, 0.180, 0.04, 0.040, 0.6, 0.045), suit) } : this.clydeTankBoot(side, mesh, T));
+    // Use the rounded instep and lifted arch of the suit foot, scaled to the sheet's 33 cm profile.
+    const foot = this.cX ? T('#0b0c10', { rimK: 0.55 }) : suit;
+    if (this.cX) sheetWhiteMaterial(foot);
+    for (const side of ['R', 'L']) {
+      if (this.cX) {
+        const g = sockFootGeometry(side === 'R' ? 1 : -1, 1.38);
+        g.scale(1.17, 1.36, 1);
+        P.push({ k: 'boot', side, m: mesh(g, foot) });
+      } else P.push(this.clydeTankBoot(side, mesh, T));
+    }
 
     this.neck.mesh.material = suit;
     const handGeo = buildStylizedHandGeo();
@@ -972,7 +1073,9 @@
     // (d35: the paddles read as flippers; his free hands are the figure's real ones again (HAND_SHAPES, fingers, a fist when he
     // closes them), in the suit; the paddles stay as the mitt under a gun's grip)
     HAND_SHAPES.make();
-    this.openHands = [mesh(HAND_SHAPES.base.clone(), suit), mesh(HAND_SHAPES.base.clone(), suit)];
+    const glove = this.cX ? T('#11131a', { gloss: 0, rimK: 0.18, keep: 0.5 }) : suit;
+    if (this.cX) glove.uniforms.uGloveEdge = { value: 0.081 };
+    this.openHands = [mesh(HAND_SHAPES.base.clone(), glove), mesh(HAND_SHAPES.base.clone(), glove)];
     this.handC = [0.4, 0.4];
     this.handDrawn = [null, null];
   };
@@ -980,7 +1083,7 @@
   HeroFigure.prototype.makeClothes = function makeClothesWithC(T, loft, mesh, who) {
     if (!(who === 'clyde' && this.cC)) return origMakeClothes.call(this, T, loft, mesh, who);
     this.shells = [];
-    if (this.cX) return; // (X: bare)
+    if (this.cX) return; // The sheet has no outer clothing.
     this.chainsW = { legR: new Chain(), legL: new Chain() };
     const cloth = this.mCloth = T('#252a36', { rimK: 1.06, keep: 0.42, side: THREE.DoubleSide });
     this.clydeTankClothes(T, loft, mesh, cloth);
@@ -1676,10 +1779,10 @@
           // Wide-stance sheet. The sheet-fit tool captures this pose directly.
           if (Player.fig.cX) {
             q.hy = -0.01; q.hx = 0; q.roll = 0; q.pR = 0; q.cLean = 0;
-            q.fRx = 0.19; q.fLx = -0.19; q.fRz = -0.07; q.fLz = -0.07; q.fRa = 0.58; q.fLa = -0.58;
-            q.rR = 0.342; q.rL = 0.342; q.aR = 1.48; q.aL = -1.48; q.yR = -0.725; q.yL = -0.725; q.eR = -0.8; q.eL = 0.8;
+            q.fRx = 0.198; q.fLx = -0.198; q.fRz = -0.07; q.fLz = -0.07; q.fRa = 0.46; q.fLa = -0.46;
+            q.rR = 0.343; q.rL = 0.343; q.aR = 1.48; q.aL = -1.48; q.yR = -0.725; q.yL = -0.725; q.eR = -0.8; q.eL = 0.8;
           }
-          const hp = Player.fig.cX ? 0.15 : 0.7; // (d35: the hands half closed, as in play, not open flippers; X: Alien X's, open and relaxed)
+          const hp = Player.fig.cX ? 0.19 : 0.7;
           Player.handPose = [hp, hp];
           Player.anim.plant = null;
           if (Player.embodied) Player.embodied.active = false;
@@ -1704,12 +1807,12 @@
       if (this.mSuit?.uniforms?.uSheen) this.mSuit.uniforms.uSheen.value = 0.004;
       if (this.mHead?.uniforms?.uSheen) this.mHead.uniforms.uSheen.value = 0.010;
       if (this.mSuit?.uniforms?.uRimI) this.mSuit.uniforms.uRimI.value = this.cX ? 0.92 : 1.22;
-      // (X: Alien X's white side panels are where his body turns from the eye; here the game's own white contour widened into side
-      // planes, uSheetW, js/webgpu/figure.js)
+      // X uses different contour widths for the suit and mask.
       if (this.cX) for (const m of [this.mSuit, this.mHead]) {
         if (!m?.uniforms) continue;
-        m.uniforms.uSheetW = { value: CLYDE_X_SHEET_W };
-        if (m.uniforms.uRimI) m.uniforms.uRimI.value = 0.92; // (planes this wide at look C's 1.22 bloomed into a halo)
+        m.uniforms.uSheetW = { value: m === this.mHead ? 0.155 : CLYDE_X_SHEET_W };
+        m._rimK = 0.56;
+        m.uniforms.uRimI.value = m._rimK;
         if (m.made) m.made = false;
         m.needsUpdate = true;
       }
@@ -1727,8 +1830,11 @@
       (this._cHS || (this._cHS = new V3())).copy(this.headM.position);
     }
     if (this.mSuit?.uniforms?.uTI) this.mSuit.uniforms.uTI.value = Settings.get('bodyMarks');
-    // (X: Alien X's hands are as long as his face, a quarter bigger than the figure's; set by the figure each frame, scaled after it)
-    if (this.cX && this.openHands) for (const oh of this.openHands) if (oh.visible) oh.scale.multiplyScalar(1.12);
+    // Roll the palms inward from the rig orientation, mirrored across the chest.
+    if (this.cX && this.openHands) for (const oh of this.openHands) if (oh.visible) {
+      oh.scale.multiplyScalar(1.17);
+      oh.rotateY(Math.sign(oh.scale.x) * 0.60);
+    }
     if (this.con?.ui) {
       const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk);
       for (const mt of this.con.ui) mt.uniforms.uLit.value = FX.lit * (0.95 + 0.95 * wt);
