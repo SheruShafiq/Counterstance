@@ -87,7 +87,9 @@ const Preview = {
   // the settings screen asks for it (shell.js), with the window it shows through and the row you're on
   show(host, win, id) {
     if (typeof Net !== 'undefined' && Net.connected) return this.words(win, id, 'Shown live outside co-op (there the world doesn\'t stop for a menu).');
-    const live = Game.state === 'paused' || Game.state === 'title';
+    // (demo branch, 2026-12-11: from the title the window drew a world nothing had warmed yet, every look compiled at once: the screen froze
+    // "for a good minute" on the user's PC. From the title the rows show their words; paused in play, where the world is warm, the window is live)
+    const live = Game.state === 'paused';
     if (!live) return this.words(win, id);
     this.host = host; this.win = win;
     if (!this.on) this.start();

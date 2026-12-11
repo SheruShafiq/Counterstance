@@ -90,7 +90,12 @@ const Gfx = {
   aaLive() { return !!(window.WGPU && WGPU.scenePass && WGPU.scenePass.renderTarget); },
   aaSteps() { return window.WGPU && (WGPU.backend === 'webgpu' || (!WGPU.backend && WGPU.adapter && !WGPU.forceGL)) ? 2 : 3; }, // (Off/4x, or Off/2x/4x)
   aaSamples() { if (window.WGPU && WGPU.aaForced0) return 0; const a = Settings.get('aa') | 0; return this.aaSteps() === 2 ? (a > 0 ? 4 : 0) : [0, 2, 4][a] ?? 4; },
-  applyAA() { if (!this.aaLive()) return; const P = WGPU.scenePass, t = P.renderTarget, n = this.aaSamples(); if ((t.samples | 0) !== n) { P.options.samples = n; t.samples = n; t.dispose(); } },
+  // (demo branch, 2026-12-11, the user: "I changed the MSAA setting and nothing loads in modes, no characters or models". Changed once
+  // anything has drawn, the scene pass's new depth no longer matched the pipelines already built against the old one (the air's and the
+  // reflections' depth reads: "Sample count (1) of [Texture "depth"] doesn't match expectation (multisampled: 1)"), and every frame after
+  // was refused. So the samples change live only before the first frame; after it the choice is saved and taken at the next launch.)
+  aaPending() { return this.aaLive() && (WGPU.scenePass.renderTarget.samples | 0) !== this.aaSamples(); },
+  applyAA() { if (!this.aaLive()) return; const P = WGPU.scenePass, t = P.renderTarget, n = this.aaSamples(); if ((t.samples | 0) !== n && !(WGPU.frames > 0)) { P.options.samples = n; t.samples = n; t.dispose(); } },
   // bloom at half resolution (Low) or full (High); off is R.render's (it re-enables bloom every frame outside impact frames)
   applyBloom() {
     // r187's bloom node sizes itself to the frame at its own scale: Full is its 0.5 (the look as it is), Half a quarter

@@ -311,7 +311,7 @@ const Menu = {
     check('dynres', 'dynRes'); range('fpscap', 'fpsCap', (v) => (FPS_CAPS[v] ? `${FPS_CAPS[v]} FPS` : 'OFF'));
     { // anti-aliasing: Off / 4x where the frame is WebGPU's (it has no 2x), Off / 2x / 4x on WebGL 2 (gfx.js aaSteps)
       const el = $('s-aa'), o = $('o-aa'), two = () => Gfx.aaSteps() === 2; el.dataset.key = 'aa';
-      const show = () => { const a = Settings.get('aa'); el.max = two() ? 1 : 2; el.value = two() ? (a > 0 ? 1 : 0) : a; o.textContent = two() ? (a > 0 ? 'MSAA 4×' : 'OFF') : ['OFF', 'MSAA 2×', 'MSAA 4×'][a]; };
+      const show = () => { const a = Settings.get('aa'); el.max = two() ? 1 : 2; el.value = two() ? (a > 0 ? 1 : 0) : a; o.textContent = (two() ? (a > 0 ? 'MSAA 4×' : 'OFF') : ['OFF', 'MSAA 2×', 'MSAA 4×'][a]) + (Gfx.aaPending && Gfx.aaPending() ? ' · NEXT LAUNCH' : ''); }; // (demo: applied at the next launch, gfx.js applyAA)
       show(); this.syncers.push(show); el.addEventListener('input', () => { const v = +el.value; Settings.set('aa', two() ? (v ? 2 : 0) : v); show(); });
     }
     range('bloomq', 'bloomQ', (v) => ['OFF', 'HALF RES', 'FULL RES'][v]);
