@@ -1,6 +1,6 @@
 // Clyde body study vs the design sheet (RTX 4090): the figure in the sheet's own poses (the A-pose from the front, arms hanging from
 // the side and the back), near-orthographic, as green-screen masks and as lit stills. dev/tools/clyde-sheet-fit.py lays them over the sheet.
-// Usage: [CLOOK=X] node dev/tools/clyde-sheet-fit.mjs <tag> [poses.json]   →  scratch/clyde_redesign/fit_<tag>/{front,side,back}[w]_{mask,lit}.png
+// Usage: [CLOOK=X] node dev/tools/clyde-sheet-fit.mjs <tag> [poses.json]   →  scratch/clyde_redesign/fit_<tag>/{front,quarter,side,back}[w]_{mask,lit}.png
 //   poses.json (optional): { "A": {pose keys}, "H": {pose keys}, "W": {pose keys} } laid over the defaults below
 import '../../dev/tools/hide-windows.mjs';
 import fs from 'node:fs';
@@ -19,7 +19,7 @@ const POSES = {
   H: { ...STILL, rR: 0.31, aR: 1.5, yR: -0.72, rL: 0.31, aL: -1.5, yL: -0.72, eR: -0.5, eL: 0.5, ...(OVER.H || {}) }, // arms hanging
   W: OVER.W || null, // Use the viewer's actual X stance unless testing a pose override.
 };
-const VIEWS = [['front', 'A', 0], ['side', 'H', -90], ['back', 'H', 180], ['frontw', 'W', 0], ['sidew', 'W', -90], ['backw', 'W', 180]];
+const VIEWS = [['front', 'A', 0], ['side', 'H', -90], ['back', 'H', 180], ['frontw', 'W', 0], ['quarterw', 'W', -35], ['sidew', 'W', -90], ['backw', 'W', 180]];
 
 const H = await open({ path: '/?off=burn,rehearse#playground/0', w: W, h: Hh, gpu: true, seed: 1 });
 const page = H.page;
@@ -48,7 +48,7 @@ try {
       if (Viewer.motion === 'turn') Player.anim.plant = null;
       vt(dt);
       if (window.__ov) { Object.assign(Player.anim.pose, window.__ov); solveRig(Player, Player.J); }
-      Player.handPose = [0.15, 0.15];
+      if (window.__ov) Player.handPose = [0.15, 0.15];
       const rad = (window.__deg * Math.PI) / 180, s = Viewer.saved, c = R.camera;
       c.fov = FOV; c.near = 1; c.far = 200; c.updateProjectionMatrix();
       const ty = SPAN / 2 - 0.08, dist = (SPAN / 2) / Math.tan((FOV / 2) * Math.PI / 180), yaw = Viewer.heroYaw + rad;
