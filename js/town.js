@@ -1532,16 +1532,24 @@ const TownLook = {
   frame() {
     TownHaze.frame();
     if (!this.room) this.room = Lit.items.filter((it) => it.o && it.o.isLight && typeof it.base === 'number' && (it.o.parent === R.scene || it.o.parent === R.world));
-    const k = !R.gpu && (TownStructure.active || World.arenaNight) ? this.night : 0, m = 1 - (1 - this.ROOM) * k; // (the arcade's night rooftop too: world.js buildArenaNight) // (every frame while on: Lit.apply rewrites them on a blackout)
-    if (m === 1 && this.m === 1) return; this.m = m; for (const it of this.room) it.o.intensity = it.base * Lit.k * m;
+    // (on: the night's strength where the night look is up. The room's lights are dimmed here only for the WebGL picture; on WebGPU the
+    // town's material dims them itself (js/webgpu/townlook.js roomKNode). Until 2026-12-11 that !R.gpu also zeroed the floor, the art and the
+    // flash below, which the WebGPU material reads: since the port (4affe061) and WebGL's retirement, the arcade's rooftop and every TownLook
+    // place drew no lifted slate floor, no wet mirror, no flash in it, a flat grey (the user, 2026-12-11: "The arcade stage looks weirdly gray"))
+    const on = TownStructure.active || World.arenaNight ? this.night : 0, k = R.gpu ? 0 : on, m = 1 - (1 - this.ROOM) * k; // (the arcade's night rooftop too: world.js buildArenaNight) // (every frame while on: Lit.apply rewrites them on a blackout)
+    if (m !== 1 || this.m !== 1) { this.m = m; for (const it of this.room) it.o.intensity = it.base * Lit.k * m; }
+    if (!on && this.on === 0) return; this.on = on; // (the rest while the look is up, and once more as it goes: on WebGPU m stays 1, so the old early return on m left the floor, art and flash at 0 for good)
     // the parry's own light (render.js's flash point light, fi × 10 over 12 m): the night layer keeps the room's light to a trace, so the
     // town shader adds the flash back at its old weight itself, and mirrors it in the wet floor (the welding light on the street)
-    this.flash.copy(LightRig.flashColor).multiplyScalar(LightRig.flashI * 10 * k);
+    this.flash.copy(LightRig.flashColor).multiplyScalar(LightRig.flashI * 10 * on);
     // the lifted floor's setting, and the bodies standing on it (the heroes, the partner, the nearest of the rest) for their soft shadows
-    this.floorK.value = clamp(Settings.get('townFloor') ?? 1, 0, 1.5) * k; const F = this.feet; let n = 0;
-    { const hv = typeof Campaign !== 'undefined' && this.GROUND[Campaign.place + ':' + World.variant] ? Campaign.place + ':' + World.variant : null, id = hv || (typeof Campaign !== 'undefined' && this.GROUND[Campaign.place] ? Campaign.place : 'slate');
-      { const a = typeof Campaign !== 'undefined' && this.ART[Campaign.place]; this.art.value = (typeof a === 'function' ? a() : a || 0) * k; } // (a place's ART may read its hour: home's night pools deeper)
-      { const wk = this.WALLK[(typeof Campaign !== 'undefined' ? Campaign.place : '') + ':' + World.variant] ?? 1; if (wk !== this.wk) { this.wk = wk; this.wallC.copy(this.wall0).multiplyScalar(wk); } }
+    this.floorK.value = clamp(Settings.get('townFloor') ?? 1, 0, 1.5) * on; const F = this.feet; let n = 0;
+    // (the place's own ground, art and walls only in the town: Campaign.place keeps the campaign's last place, 'chapel' by default, so until
+    // 2026-12-11 the arcade's rooftop drew the chapel square's warm grey stone and its light pools instead of its slate)
+    { const pl = TownStructure.active && typeof Campaign !== 'undefined' ? Campaign.place : '';
+      const hv = this.GROUND[pl + ':' + World.variant] ? pl + ':' + World.variant : null, id = hv || (this.GROUND[pl] ? pl : 'slate');
+      { const a = this.ART[pl]; this.art.value = (typeof a === 'function' ? a() : a || 0) * on; } // (a place's ART may read its hour: home's night pools deeper)
+      { const wk = this.WALLK[pl + ':' + World.variant] ?? 1; if (wk !== this.wk) { this.wk = wk; this.wallC.copy(this.wall0).multiplyScalar(wk); } }
       if (id !== this.gId) { this.gId = id; const [c, p, q, a, b] = this.GROUND[id]; this.floorC.set(c); this.gP.set(...p); this.gQ.set(...q); this.gA.set(a || 0); this.gB.set(b || 0); } }
     const put = (b) => { if (n < 8 && b && b.alive !== false && b.x !== undefined) F[n++].set(b.x, b.z, .55, b.y || 0); };
     put(Player); if (typeof Partner !== 'undefined' && Partner.here) put(Partner); for (const e of Enemies.list) put(e); for (const w of TownFolk.list) put(w); for (; n < 8; n++) F[n].set(0, 0, 0, 0);
