@@ -1,0 +1,62 @@
+# Clyde body study vs the design sheet: lays the masks from dev/tools/clyde-sheet-fit.mjs over the sheet's A-pose, side and back
+# views at the same chin-to-sole height (the sheet's outline in red, where the sheet is wider in pink, where we are wider in blue).
+# Usage: python dev/tools/clyde-sheet-fit.py <tag> [sheet.png]
+# Writes scratch/clyde_redesign/fit_<tag>/overlay.png and prints, every 5 cm of height, the spans (m off the centre line) ours | sheet.
+import sys, os
+import numpy as np
+from PIL import Image
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+tag = sys.argv[1]
+D = os.path.join(ROOT, 'scratch', 'clyde_redesign')
+sheet = sys.argv[2] if len(sys.argv) > 2 else os.path.join(D, 'refs2', 'sheet_short.png')
+SM, GROUND, CHIN_M = 0.00316, 941, 1.946          # the sheet: metres a pixel with its chin (y 325) at our chin height, its floor line
+PX = 2.66 / 920                                    # the render: 2.66 m over 920 px
+VIEWS = {'front': (335, 826), 'side': (826, 986), 'back': (1008, 1302)}  # the sheet's columns
+S = np.asarray(Image.open(sheet).convert('RGB')).astype(int)
+SF = S.min(axis=2) < 232
+SF[913:922] = SF[912]                              # the dashed floor line
+SF[962:] = False
+
+def spans(row):
+    xs = np.where(row)[0]
+    if not len(xs): return []
+    cut = np.where(np.diff(xs) > 2)[0]
+    return [(a[0], a[-1]) for a in np.split(xs, cut + 1) if a[-1] - a[0] >= 2]
+
+def centre(mask, h, px, ground):
+    y = int(round(ground - h / px)); sp = spans(mask[y])
+    return (sp[0][0] + sp[-1][1]) / 2 if sp else None
+
+tiles = []
+for name, (x0, x1) in VIEWS.items():
+    m = np.asarray(Image.open(os.path.join(D, f'fit_{tag}', f'{name}_mask.png')).convert('RGB')).astype(int)
+    M = ~((m[:, :, 1] > 180) & (m[:, :, 0] < 90) & (m[:, :, 2] < 90))
+    ys = np.where(M.any(1))[0]; sole = ys.max()
+    if name != 'front': sole = max(y for y in ys if M[y].sum() > 8)
+    R = SF[:, x0:x1].copy()
+    if name == 'side': R[540:660, :12] = False   # the A-pose's hand beside it
+    # centre lines: the legs' middle at 0.2 m (the ankles)
+    oc, rc = centre(M, 0.20, PX, sole), centre(R, 0.20, SM, GROUND)
+    Hh, W = M.shape
+    cv = np.zeros((Hh, W, 3), np.uint8) + np.array([141, 143, 150], np.uint8)
+    RR = np.zeros_like(M)
+    for y in range(Hh):
+        h = (sole - y) * PX; ry = int(round(GROUND - h / SM))
+        if not (0 <= ry < R.shape[0]): continue
+        for (a, b) in spans(R[ry]):
+            xa, xb = int(round(oc + (a - rc) * SM / PX)), int(round(oc + (b - rc) * SM / PX))
+            RR[y, max(0, xa):min(W, xb + 1)] = True
+    cv[M] = [20, 20, 26]; cv[RR & ~M] = [226, 130, 130]; cv[M & ~RR] = [70, 90, 200]
+    edge = RR & ~(np.roll(RR, 1, 0) & np.roll(RR, -1, 0) & np.roll(RR, 1, 1) & np.roll(RR, -1, 1))
+    cv[edge] = [255, 40, 40]
+    tiles.append(cv)
+    print(f'\n{name.upper()}   h     ours                                   | sheet')
+    for h in np.arange(2.25, 0.0, -0.05):
+        y = int(round(sole - h / PX))
+        fm = lambda sp, c, k: ' '.join('[%+.3f %+.3f]' % ((a - c) * k, (b - c) * k) for a, b in sp)
+        o = fm(spans(M[y]), oc, PX) if 0 <= y < Hh else ''
+        ry = int(round(GROUND - h / SM)); r = fm(spans(R[ry]), rc, SM) if 0 <= ry < R.shape[0] else ''
+        print('%.2f  %-46s | %s' % (h, o, r))
+out = np.concatenate(tiles, axis=1)
+Image.fromarray(out).save(os.path.join(D, f'fit_{tag}', 'overlay.png'))
+print('wrote', os.path.join(D, f'fit_{tag}', 'overlay.png'))

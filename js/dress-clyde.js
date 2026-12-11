@@ -115,56 +115,57 @@
     [0.230, 0.062, 0.080, 0.066, 0, 0, 0.42, 0.4, 0.85, 0.14],
   ];
 
-  // ── X: the body study, measured off dev/refs/alienx/ai-pair-turnaround.jpg (front, side and back at his chin-to-sole height, the
-  // chin at 1.947 m as look C's) and 2.png, the director's picture, for the stature. Landmarks (m off the floor): the shoulder joints
-  // 1.76, the elbows 1.39, the wrists 1.01, the fingertips 0.83, the crotch 1.08, the knees 0.665, the ankles 0.13. From the side his
-  // chest is 0.39 m deep, the waist 0.31; from the back each thigh is 0.16 m across, the knee 0.11, the calf 0.17, the ankle 0.075 ──
+  // ── X: the body study. x6 (the director's own sheets, 2026-12-11: A-pose front, side, back): measured with
+  // dev/tools/clyde-sheet-fit.mjs + .py, the sheet's chin at our 1.946 m (3.16 mm a sheet pixel). Landmarks (m off the floor): the
+  // deltoids' tops 1.84, the shoulder joints 1.75 and 0.62 apart, the armpits 1.54, the crotch 1.04, the knees 0.70; the traps run
+  // from under the jaw (1.93) to the shoulder's point; the waist 0.39 across at 1.30, the hips 0.46; each thigh 0.23 across, the
+  // knee 0.15, the calf 0.20, the ankle 0.094; the chest 0.43 deep, the small of the back at 1.25 ──
   const CLYDE_X_BUILD = {
-    hipW: 0.080,
-    hipH: 1.102,
-    torso: 0.630, // (x5: the shoulder joints 1.73, the deltoids' tops 1.78, so the traps slope ~35 degrees from under the jaw to them;
-    neck: 0.211, // the neck is all trap, no stalk)
-    headR: 0.113,
-    ua: 0.372,
-    fa: 0.356,
-    th: 0.452,
-    sh: 0.649,
-    sw: 0.258,
+    hipW: 0.105,
+    hipH: 1.160,
+    torso: 0.640,
+    neck: 0.152,
+    headR: 0.124,
+    ua: 0.390,
+    fa: 0.290,
+    th: 0.420,
+    sh: 0.694,
+    sw: 0.295,
     legSoft: 0.010,
-    r: { torsoW: 0.236, torsoD: 0.190, ua: 0.092, fa: 0.070, th: 0.080, sh: 0.060, neck: 0.100 },
+    r: { torsoW: 0.290, torsoD: 0.200, ua: 0.098, fa: 0.076, th: 0.110, sh: 0.080, neck: 0.100 },
   };
   // [v, half width, front, back, ...look C's pec, glute, reach, edge, mid, midW]: the back view's torso between the arms, the side
   // view's front and back off the line through his hip and neck joints
   const CLYDE_X_TORSO = [
-    [-0.26, 0.036, 0.042, 0.054, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [-0.21, 0.090, 0.096, 0.086, 0, 0.004, 0.42, 0.4, 0.85, 0.14],
-    [-0.114, 0.148, 0.128, 0.092, 0, 0.006, 0.42, 0.4, 0.85, 0.14],
-    [-0.032, 0.152, 0.136, 0.098, 0, 0.004, 0.42, 0.4, 0.85, 0.14],
-    [0.062, 0.146, 0.145, 0.105, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.167, 0.138, 0.155, 0.120, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.262, 0.136, 0.161, 0.128, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.356, 0.145, 0.167, 0.140, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.449, 0.162, 0.176, 0.145, 0, 0, 0.3, 0.14, 0.85, 0.1],
-    [0.543, 0.184, 0.181, 0.146, 0.006, 0, 0.36, 0.15, 0.85, 0.1],
-    [0.627, 0.204, 0.186, 0.150, 0.014, 0, 0.5, 0.17, 0.85, 0.1],
-    [0.721, 0.226, 0.204, 0.164, 0.03, 0, 0.8, 0.18, 0.85, 0.1],
-    [0.805, 0.238, 0.212, 0.172, 0.036, 0, 1.15, 0.18, 0.85, 0.1],
-    [0.898, 0.240, 0.204, 0.178, 0.03, 0, 1.4, 0.18, 0.85, 0.1],
+    [-0.266, 0.050, 0.060, 0.055, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [-0.2, 0.150, 0.135, 0.105, 0, 0.004, 0.42, 0.4, 0.85, 0.14],
+    [-0.125, 0.215, 0.135, 0.118, 0, 0.006, 0.42, 0.4, 0.85, 0.14],
+    [-0.047, 0.205, 0.162, 0.138, 0, 0.004, 0.42, 0.4, 0.85, 0.14],
+    [0.03, 0.198, 0.168, 0.125, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.14, 0.195, 0.176, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.25, 0.192, 0.184, 0.118, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.375, 0.198, 0.185, 0.129, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.47, 0.226, 0.205, 0.150, 0, 0, 0.3, 0.14, 0.85, 0.1],
+    [0.5625, 0.262, 0.209, 0.185, 0.006, 0, 0.36, 0.15, 0.85, 0.1],
+    [0.656, 0.280, 0.200, 0.204, 0.014, 0, 0.5, 0.17, 0.85, 0.1],
+    [0.75, 0.285, 0.194, 0.215, 0.03, 0, 0.8, 0.18, 0.85, 0.1],
+    [0.844, 0.285, 0.175, 0.214, 0.036, 0, 1.15, 0.18, 0.85, 0.1],
+    [0.922, 0.285, 0.145, 0.198, 0.03, 0, 1.4, 0.18, 0.85, 0.1],
   ];
-  // the traps a steep slope off a neck nearly as wide as the head (0.20 m under the jaw), the throat well forward
+  // [m above the neck joint (1.80), ...]: the traps one slope from under the jaw to the shoulder's point, the neck's back a thick column
   const CLYDE_X_YOKE = [
-    [-0.045, 0.240, 0.190, 0.172, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [-0.010, 0.240, 0.173, 0.167, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.020, 0.232, 0.147, 0.153, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.050, 0.210, 0.122, 0.136, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.080, 0.180, 0.100, 0.116, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.110, 0.150, 0.098, 0.092, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.140, 0.122, 0.100, 0.074, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.170, 0.104, 0.100, 0.060, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.200, 0.096, 0.100, 0.056, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.240, 0.088, 0.100, 0.052, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0, 0.285, 0.143, 0.186, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.03, 0.285, 0.115, 0.168, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.05, 0.272, 0.099, 0.159, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.075, 0.228, 0.093, 0.145, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.1, 0.178, 0.087, 0.131, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.12, 0.140, 0.085, 0.100, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.14, 0.100, 0.090, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.165, 0.090, 0.090, 0.078, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.2, 0.088, 0.090, 0.068, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.24, 0.086, 0.090, 0.064, 0, 0, 0.42, 0.4, 0.85, 0.14],
   ];
-  const CLYDE_X_SHEET_W = 0.30; // (the side planes: white on the outer ~30% of each form, where the surface turns sideways from the eye)
+  const CLYDE_X_SHEET_W = 0.18; // (the side planes: white on the outer ~30% of each form, where the surface turns sideways from the eye; x6: 0.30 -> 0.18, the sheet's rim is a band 2-3 cm wide)
   const CLYDE_X_HEAD_FWD = 0.07; // (his skull from 4 cm behind the spine's line to the face 18 cm ahead of it)
 
   // Bold, wide, 100% symmetric Year 7755 Cyber-Architect PCB chest & spine bus (cleanly framed on broad front pecs & back lats!)
@@ -242,38 +243,65 @@
     },
     fit: { arm: 1.0, leg: 0.90 },
   };
-  // X's legs in millimetres (span = the bone's length, fit 1): [t, width, front, back, power], the back view's widths, the side's depths;
-  // a real calf behind a shin, a small knee, a thin ankle. Its arms are look C's
+  // X's limbs in millimetres (span = the bone's length, fit 1): [t, width, front, back, power], the front and back views' widths, the
+  // side's depths off the bone's line; the deltoid a cap over the arm, a real calf behind a shin, a small knee, a thin ankle
   BODY_SHEET.clydeX = {
     torsoPx: BODY_SHEET.clydeC.torsoPx,
-    upperArm: BODY_SHEET.clydeC.upperArm,
-    forearm: { span: BODY_SHEET.clydeC.forearm.span, rows: BODY_SHEET.clydeC.forearm.rows.map(([t, w, f, bk, p]) => [t, w * 1.1, f * 1.1, bk * 1.1, p]) }, // (his forearms the heavier)
-    thigh: {
-      span: 452,
+    upperArm: {
+      span: 390,
       rows: [
-        [0.00, 152, 96, 90, 2.12],
-        [0.18, 160, 100, 92, 2.14],
-        [0.40, 162, 102, 88, 2.16],
-        [0.55, 158, 102, 84, 2.16],
-        [0.70, 140, 96, 78, 2.18],
-        [0.85, 120, 82, 66, 2.20],
-        [1.00, 112, 75, 70, 2.22],
+        [0.00, 184, 92, 92, 2.12],
+        [0.05, 204, 100, 100, 2.14],
+        [0.12, 212, 104, 104, 2.16],
+        [0.25, 200, 98, 96, 2.16],
+        [0.40, 186, 92, 88, 2.16],
+        [0.55, 190, 96, 90, 2.16],
+        [0.72, 186, 92, 88, 2.16],
+        [0.88, 172, 84, 82, 2.16],
+        [1.00, 160, 78, 78, 2.18],
+      ],
+    },
+    forearm: {
+      span: 290,
+      rows: [
+        [0.00, 165, 80, 80, 2.18],
+        [0.12, 186, 88, 84, 2.22],
+        [0.30, 180, 84, 80, 2.24],
+        [0.50, 150, 70, 68, 2.24],
+        [0.70, 118, 56, 54, 2.22],
+        [0.90, 100, 46, 46, 2.22],
+        [1.00, 96, 44, 44, 2.20],
+      ],
+    },
+    thigh: {
+      span: 420,
+      rows: [
+        [0.00, 212, 140, 128, 2.12],
+        [0.20, 225, 150, 130, 2.14],
+        [0.40, 227, 150, 124, 2.16],
+        [0.52, 215, 140, 118, 2.16],
+        [0.64, 200, 128, 112, 2.18],
+        [0.76, 185, 100, 102, 2.18],
+        [0.88, 167, 78, 96, 2.20],
+        [1.00, 149, 58, 92, 2.22],
       ],
     },
     shin: {
-      span: 649,
+      span: 694,
       rows: [
-        [0.00, 112, 70, 75, 2.22],
-        [0.10, 136, 58, 100, 2.20],
-        [0.20, 162, 56, 116, 2.18],
-        [0.26, 166, 56, 117, 2.18],
-        [0.36, 150, 54, 104, 2.20],
-        [0.46, 126, 50, 88, 2.22],
-        [0.56, 104, 46, 74, 2.24],
-        [0.66, 88, 44, 62, 2.24],
-        [0.76, 76, 42, 54, 2.24],
-        [0.86, 74, 44, 56, 2.22],
-        [1.00, 70, 46, 54, 2.22],
+        [0.00, 149, 58, 92, 2.22],
+        [0.07, 152, 60, 100, 2.20],
+        [0.14, 170, 40, 122, 2.18],
+        [0.21, 193, 40, 137, 2.18],
+        [0.29, 202, 42, 144, 2.18],
+        [0.36, 187, 44, 135, 2.20],
+        [0.43, 161, 42, 119, 2.22],
+        [0.50, 135, 40, 97, 2.24],
+        [0.57, 115, 42, 84, 2.24],
+        [0.64, 102, 44, 78, 2.24],
+        [0.71, 94, 48, 72, 2.24],
+        [0.80, 96, 54, 70, 2.22],
+        [1.00, 96, 58, 66, 2.22],
       ],
     },
     fit: { arm: 1.0, leg: 1.0 },
@@ -924,9 +952,9 @@
     this.neck.mesh.visible = false;
     this.ribbonBind = this.skin.b;
 
-    // (X: the wedge foot of the October Alien X sculpt (dress-builds.js wedgeFootGeometry), the turnaround's: 25.5 cm long, 8.8 across,
-    // 15 cm high at the ankle, the top one line from the shin to a pointed toe)
-    for (const side of ['R', 'L']) P.push(this.cX ? { k: 'boot', side, m: mesh(wedgeFootGeometry(0.255, 0.030, 0.044, 0.150, 0.04, 0.035, 1, 0.045), suit) } : this.clydeTankBoot(side, mesh, T));
+    // (X: the wedge foot of the October Alien X sculpt (dress-builds.js wedgeFootGeometry); x6, the sheet's side view: 33 cm from the
+    // heel's back to the toe, 12.4 across, 18 high at the ankle, the top a full curve down to the toe)
+    for (const side of ['R', 'L']) P.push(this.cX ? { k: 'boot', side, m: mesh(wedgeFootGeometry(0.330, 0.080, 0.062, 0.180, 0.04, 0.040, 0.6, 0.045), suit) } : this.clydeTankBoot(side, mesh, T));
 
     this.neck.mesh.material = suit;
     const handGeo = buildStylizedHandGeo();
@@ -1644,7 +1672,7 @@
           q.aR = 1.36; q.aL = -1.39;
           q.eR = -0.6; q.eL = 0.55;
           // (X: the turnaround's arms, the upper arms angled out from the shoulder, the elbows out, the forearms back in to the thighs)
-          if (Player.fig.cX) { q.rR = 0.40; q.rL = 0.41; q.aR = 1.30; q.aL = -1.33; q.yR = -0.73; q.yL = -0.74; q.eR = -0.85; q.eL = 0.8; }
+          if (Player.fig.cX) { q.rR = 0.38; q.rL = 0.39; q.aR = 1.30; q.aL = -1.33; q.yR = -0.76; q.yL = -0.77; q.eR = -0.85; q.eL = 0.8; }
           const hp = Player.fig.cX ? 0.15 : 0.7; // (d35: the hands half closed, as in play, not open flippers; X: Alien X's, open and relaxed)
           Player.handPose = [hp, hp];
           Player.anim.plant = null;
@@ -1694,7 +1722,7 @@
     }
     if (this.mSuit?.uniforms?.uTI) this.mSuit.uniforms.uTI.value = Settings.get('bodyMarks');
     // (X: Alien X's hands are as long as his face, a quarter bigger than the figure's; set by the figure each frame, scaled after it)
-    if (this.cX && this.openHands) for (const oh of this.openHands) if (oh.visible) oh.scale.multiplyScalar(1.25);
+    if (this.cX && this.openHands) for (const oh of this.openHands) if (oh.visible) oh.scale.multiplyScalar(1.12);
     if (this.con?.ui) {
       const wt = ent === Player ? 1 - Math.exp(-(Combat.debt || 0) / 12) : streakGlow(ent.net && ent.net.sk);
       for (const mt of this.con.ui) mt.uniforms.uLit.value = FX.lit * (0.95 + 0.95 * wt);
