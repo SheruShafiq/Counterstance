@@ -1,8 +1,11 @@
 // The parry bench's proofs (Variant 'parry' B, 2026-12-11) on the RTX 4090: node dev/tools/parry-bench.mjs [speed,input,film] [--out dir]
 //   speed: a clean deflect in sprint, rush, dash, slide, wall run and air against the same take with no blow (speed and heading after it)
 //   input: real presses (Input.press) against the bench duelist's real blows: 120 ms early, 50 ms early, a miss at speed and a parry 0.20 s
-//          into the tumble, one press on two overlapping blows, and the duelist holding its blow while off camera
-//   film:  MP4s (1x, 0.25x) and dense strips of both telegraphs and of the deflect over slide, wall run, dash and air; the blade's reach at apex
+//          into the tumble, one press on two overlapping blows, the duelist holding its blow while off camera, and the whiff lockout
+//          (a press 100 ms after the whiff, then one every 60 ms: over by 380 ms, then a timed press deflects)
+//   film:  MP4s (1x with the game's own sound rendered offline from the logged Sound.* calls, and .wav; 0.25x silent) and dense strips of both
+//          telegraphs, the deflect over slide, wall run, dash and air, the throw-down (play and side camera), whole exchanges under Bench and
+//          Shipped, the blade's reach at apex. Parts alone: tumble (needs speed), exchange
 // env: BASE=<commit> serves the bench's files from that commit (Shipped's before), ONLY=take,take limits the movement takes.
 // Output: scratch/parry_bench (speed.json, input.json, film/*.mp4, film/*_strip.jpg). Dirty js files that aren't the bench's are served from HEAD.
 import { open, ROOT, SOFTWARE } from '../headless.mjs';
@@ -57,18 +60,60 @@ try {
       return R.renderer.readRenderTargetPixelsAsync(rt, 0, 0, W, H).then((px) => { im.data.set(px.subarray(0, im.data.length)); ctx.putImageData(im, 0, 0);
         ctx.font = '600 20px Consolas, monospace'; ctx.textBaseline = 'top'; const w = ctx.measureText(txt).width + 14; ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(8, H - 36, w, 28); ctx.fillStyle = '#ffe680'; ctx.fillText(txt, 15, H - 32);
         return cv.toDataURL('image/jpeg', 0.88).split(',')[1]; }); };
-    const frame = (txt) => { step(); if (S.render) S.frames.push(grab(txt())); };
-    window.PB = { S, step, setup, keys, snap, blowAt, frame, key,
-      async take() { const f = await Promise.all(S.frames); S.frames = []; return f; } };
+    // every top-level Sound.* call, per filmed frame (dev/sound/dash-render.mjs's logger): the film's sound, rendered offline after
+    S.snd = null; S.sndFrames = []; let depth = 0;
+    for (const k of Object.keys(Sound)) {
+      if (typeof Sound[k] !== 'function' || /^(ctx|deep|init|prepare|unlock|resume|now|bake|setPulse|tickAmbience|setAmbience|_)/.test(k)) continue;
+      const fn = Sound[k];
+      Sound[k] = function (...a) {
+        if (S.snd && !depth) S.snd.push([k, JSON.parse(JSON.stringify(a, (kk, v) => (typeof v === 'object' && v && (v.isVector3 || v.isObject3D) ? undefined : typeof v === 'number' ? +v.toFixed(4) : v)) || '[]')]);
+        depth++; try { return fn.apply(this, a); } finally { depth--; }
+      };
+    }
+    const frame = (txt) => { if (S.render) S.snd = []; step(); if (S.render) { S.frames.push(grab(txt())); S.sndFrames.push(S.snd); S.snd = null; } };
+    // a side camera that rides along with her (the speed takes' film camera)
+    const sideCam = () => { const P = Player, sp = Math.hypot(P.vx, P.vz), fx = sp > 0.5 ? P.vx / sp : Math.sin(P.yaw), fz = sp > 0.5 ? P.vz / sp : Math.cos(P.yaw); return { p: [P.x + fz * 3.9 - fx * 0.8, P.y + 1.2, P.z - fx * 3.9 - fz * 0.8], at: [P.x + fx * 0.5, P.y + 0.95, P.z + fz * 0.5], fov: 50 }; };
+    // the sprint past the cross: hit 1 short of her, hit 2 lands as she passes (a miss at speed: thrown down), a press 0.20 s into the tumble,
+    // hit 3 deflected (input's test; film: the same, filmed)
+    const tumbleCross = (film) => { PB.setup(9, true); Player.yaw = Math.PI / 2; Player.x = -95 - 12; Player.z = 0; const log = [];
+      const duel = (dx, dz, yaw) => { const e = Enemies.spawn('duelist', Player.x + dx, Player.z + dz, { spawn: 'walk' }); e.y = Player.y; e.vy = 0; e.toIdle(); e.cooldown = 99; e.yaw = yaw; return e; };
+      for (let f = 0; f < 150; f++) { PB.keys({ fwd: f >= 2, dash: f === 20 || f === 21 }); PB.step(); }
+      const sp = Math.hypot(Player.vx, Player.vz), ux = Player.vx / sp, uz = Player.vz / sp, def = BENCH.cross, t2 = def.hits[1].t;
+      const cx = Player.x + ux * sp * t2, cz = Player.z + uz * sp * t2, e = duel(cx - uz * 1.6 - Player.x, cz + ux * 1.6 - Player.z, 0);
+      e.yaw = Math.atan2(cx - e.x, cz - e.z); const hp0 = Player.hp, p0 = Combat.stats.parries; e.startMelee(def); e.atk.locked = true;
+      let pressT = null, tumbleAt = -1, pressed = -1, upAt = -1, hitSpeed = null; PB.S.render = film;
+      for (let f = 0; f < 110; f++) {
+        PB.keys({ fwd: tumbleAt < 0, dash: false }); const was = Player.state, spd = Math.hypot(Player.vx, Player.vz);
+        PB.frame(() => `tumble_recover  ${Player.state}  ${Math.hypot(Player.vx, Player.vz).toFixed(1)} m/s  ${pressed >= 0 ? 'pressed ' + pressT.toFixed(3) + ' s in' : ''}  parried ${Combat.stats.parries - p0}`);
+        if (Player.state === 'stumble' && was !== 'stumble' && tumbleAt < 0) { tumbleAt = f; hitSpeed = +spd.toFixed(2); }
+        if (tumbleAt >= 0 && pressed < 0 && Player.state === 'stumble' && Player.stateT >= 0.2 - 1e-6) { Input.press('parry'); pressed = f; pressT = Player.stateT; }
+        if (tumbleAt >= 0 && upAt < 0 && Player.state === 'free') upAt = f;
+        log.push([f, Player.state, +Math.hypot(Player.vx, Player.vz).toFixed(2), Player.hp, Combat.stats.parries - p0, e.atk ? e.atk.next : '-']);
+      }
+      PB.S.render = false;
+      return { speedAtHit: hitSpeed, tumbled: tumbleAt >= 0, pressSInto: pressT == null ? null : +pressT.toFixed(3), parried: Combat.stats.parries - p0, hpLost: hp0 - Player.hp, upAtFrame: upAt, tumbleAtFrame: tumbleAt, stateAfter: Player.state, log: log.filter((q, i) => i % 3 === 0 || (tumbleAt >= 0 && Math.abs(q[0] - tumbleAt) < 30)) }; };
+    window.PB = { S, step, setup, keys, snap, blowAt, frame, key, sideCam, tumbleCross,
+      async take() { const f = await Promise.all(S.frames), snd = S.sndFrames; S.frames = []; S.sndFrames = []; return { f, snd }; },
+      // the logged calls replayed through the game's own graph and master, offline (Sound._renderTimeline), as the 1x clip's track
+      async audio(snd) { Sound.init(); Settings.set('bakeSfx', false); Sound._deepOffline = true; let seed = 12345; const r0 = Math.random; Math.random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+        const ev = []; snd.forEach((calls, f) => { for (const [k, a] of calls) if (typeof Sound[k] === 'function') ev.push([f / 60 + 0.001, () => Sound[k](...a)]); });
+        try { const o = await Sound._renderTimeline(ev, snd.length / 60 + 0.05), b = o.buf; return { rate: b.sampleRate, L: Array.from(b.getChannelData(0)), R: Array.from(b.getChannelData(1)), made: o.made, threw: o.threw, peak: o.peak, calls: snd.flatMap((c, f) => c.map(([k]) => f + ':' + k)) }; } finally { Math.random = r0; } } };
   }, { W, H });
-  const save = async (name) => { const fr = await page.evaluate(() => PB.take()); if (!fr.length) return; const d = path.join(FILM, name); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
+  const wav = (file, L, R, rate) => { const n = L.length, b = Buffer.alloc(44 + n * 4); // (16-bit stereo, as dev/sound/dash-render.mjs writes it)
+    b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22);
+    b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40);
+    for (let i = 0; i < n; i++) { b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(L[i] * 32767))), 44 + i * 4); b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(R[i] * 32767))), 46 + i * 4); }
+    fs.writeFileSync(file, b); };
+  const save = async (name) => { const { f: fr, snd } = await page.evaluate(() => PB.take()); if (!fr.length) return; const d = path.join(FILM, name); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true });
     fr.forEach((b, i) => fs.writeFileSync(path.join(d, String(i).padStart(4, '0') + '.jpg'), Buffer.from(b, 'base64')));
     const src = path.join(d, '%04d.jpg'), base = path.join(FILM, name);
-    await ff(['-framerate', '60', '-i', src, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', base + '_1x.mp4']);
+    let a = null; if (snd.some((c) => c.length)) { a = await page.evaluate((snd) => PB.audio(snd), snd); wav(base + '.wav', a.L, a.R, a.rate); }
+    await ff(['-framerate', '60', '-i', src, ...(a ? ['-i', base + '.wav', '-c:a', 'aac', '-b:a', '192k', '-shortest'] : []), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', base + '_1x.mp4']);
     await ff(['-framerate', '60', '-i', src, '-vf', 'setpts=4*PTS', '-r', '30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', base + '_0.25x.mp4']);
     const n = fr.length, every = Math.max(1, Math.ceil(n / 40)), rows = Math.ceil(Math.ceil(n / every) / 8);
     await ff(['-i', src, '-vf', `select='not(mod(n\\,${every}))',scale=320:-1,tile=8x${rows}`, '-frames:v', '1', '-q:v', '3', base + '_strip.jpg']);
-    console.log('  film', name, n, 'frames, strip every', every); };
+    console.log('  film', name, n, 'frames, strip every', every, a ? `sound: ${a.made} calls, peak ${a.peak} dBFS, threw ${a.threw}` : 'no sound');
+    if (a) fs.writeFileSync(base + '_sound.txt', a.calls.join('\n') + '\n'); };
 
   // ── the movement takes: station, keys by frame, the frame the press comes on (the blow 3 frames, 50 ms, later) ──
   const TAKES = {
@@ -132,26 +177,29 @@ try {
         const cf = contactF(BENCH.overhead); let f = 0; for (; f < cf + 12; f++) { if (f === cf - lead) Input.press('parry'); PB.step(); }
         return { pressMsEarly: Math.round(lead * 1000 / 60), parried: Combat.stats.parries - p0, hpLost: hp0 - Player.hp, duelist: e.state, bench: !!e.bench, hp: e.maxHp, rustLeftAtContact: null }; };
       out.early120 = standing(7); out.early50 = standing(3);
-      // sprint past the cross: hit 1 short of her, hit 2 lands as she passes (a miss at speed: thrown down), a press 0.20 s into the tumble, hit 3 deflected
-      { PB.setup(9, true); Player.yaw = Math.PI / 2; Player.x = -95 - 12; Player.z = 0; const log = [];
-        for (let f = 0; f < 150; f++) { PB.keys({ fwd: f >= 2, dash: f === 20 || f === 21 }); PB.step(); }
-        const sp = Math.hypot(Player.vx, Player.vz), ux = Player.vx / sp, uz = Player.vz / sp, def = BENCH.cross, t2 = def.hits[1].t;
-        const cx = Player.x + ux * sp * t2, cz = Player.z + uz * sp * t2, e = duel(cx - uz * 1.6 - Player.x, cz + ux * 1.6 - Player.z, Math.atan2(uz, -ux) + Math.PI);
-        e.yaw = Math.atan2(cx - e.x, cz - e.z); const hp0 = Player.hp, p0 = Combat.stats.parries; e.startMelee(def); e.atk.locked = true;
-        let pressT = null, tumbleAt = -1, pressed = -1, upAt = -1, hitSpeed = null, t0 = Time.real;
-        for (let f = 0; f < 110; f++) {
-          PB.keys({ fwd: tumbleAt < 0, dash: false }); const was = Player.state, spd = Math.hypot(Player.vx, Player.vz); PB.step();
-          if (Player.state === 'stumble' && was !== 'stumble' && tumbleAt < 0) { tumbleAt = f; hitSpeed = +spd.toFixed(2); }
-          if (tumbleAt >= 0 && pressed < 0 && Player.state === 'stumble' && Player.stateT >= 0.2 - 1e-6) { Input.press('parry'); pressed = f; pressT = Player.stateT; }
-          if (tumbleAt >= 0 && upAt < 0 && Player.state === 'free') upAt = f;
-          log.push([f, Player.state, +Math.hypot(Player.vx, Player.vz).toFixed(2), Player.hp, Combat.stats.parries - p0, e.atk ? e.atk.next : '-']);
-        }
-        out.tumble = { speedAtHit: hitSpeed, tumbled: tumbleAt >= 0, pressSInto: pressT == null ? null : +pressT.toFixed(3), parried: Combat.stats.parries - p0, hpLost: hp0 - Player.hp, upAtFrame: upAt, tumbleAtFrame: tumbleAt, stateAfter: Player.state, log: log.filter((q, i) => i % 3 === 0 || (tumbleAt >= 0 && Math.abs(q[0] - tumbleAt) < 30)) };
-      }
+      out.tumble = PB.tumbleCross(false);
       // two blows landing together (two duelists, the same frame): one press catches one
       { PB.setup(9, true); const [fx, fz] = fwd(); const a = duel(fx * 2.1 + fz * 0.9, fz * 2.1 - fx * 0.9), b = duel(fx * 2.1 - fz * 0.9, fz * 2.1 + fx * 0.9); const hp0 = Player.hp, p0 = Combat.stats.parries; a.startMelee(BENCH.overhead); b.startMelee(BENCH.overhead); a.atk.locked = b.atk.locked = true;
         const cf = contactF(BENCH.overhead); for (let f = 0; f < cf + 12; f++) { if (f === cf - 3) Input.press('parry'); PB.step(); }
         out.overlap = { parried: Combat.stats.parries - p0, hpLost: hp0 - Player.hp, states: [a.state, b.state] }; }
+      // the lockout: a press at nothing whiffs (its window runs out: the lockout, 280 ms), a press 100 ms after that (200 ms left), then a
+      // press every 60 ms: the lockout still ends by 380 ms after the whiff; then a press 50 ms before the overhead lands deflects it
+      { PB.setup(9, true); const [fx, fz] = fwd(); const e = duel(fx * 2.2, fz * 2.2); const hp0 = Player.hp, p0 = Combat.stats.parries, trace = [];
+        Input.press('parry'); let whiffAt = null, f = 0, presses = [], endAt = null;
+        for (; f < 120 && whiffAt == null; f++) { PB.step(); if (Player.rust > 0) whiffAt = Player.rustAt; }
+        const rel = () => +(Time.real - whiffAt).toFixed(3);
+        const lock0 = +Player.rust.toFixed(3); let next = whiffAt + 0.1, after100 = null;
+        for (; f < 300 && endAt == null; f++) {
+          let pr = null; if (Time.real >= next - 1e-6) { pr = { at: rel(), lockBefore: +Player.rust.toFixed(3) }; Input.press('parry'); next += 0.06; }
+          PB.step(); trace.push([rel(), +Player.rust.toFixed(3)]);
+          if (pr) { pr.lockAfterStep = +Player.rust.toFixed(3); presses.push(pr); if (after100 == null) after100 = Player.rust; } // (the press is read in the step it lands in)
+          if (Player.rust <= 0 && Player.parryWin <= 0) endAt = rel();
+        }
+        // the presses stopped with the lockout; the overhead from here, pressed 50 ms (3 frames) before it lands
+        { const [gx, gz] = fwd(); e.x = Player.x + gx * 2.2; e.z = Player.z + gz * 2.2; e.vx = e.vz = 0; e.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); } // (back in reach: it drifted while she pressed)
+        e.cooldown = 99; e.startMelee(BENCH.overhead); e.atk.locked = true; const cf = contactF(BENCH.overhead);
+        for (let g = 0; g < cf + 12; g++) { if (g === cf - 3) Input.press('parry'); PB.step(); }
+        out.lockout = { firstLock: lock0, afterPress100ms: after100 == null ? null : +after100.toFixed(3), presses, lockoutEndedS: endAt, within380: endAt != null && endAt <= 0.38 + 1 / 60 + 1e-6, thenParried: Combat.stats.parries - p0, hpLost: hp0 - Player.hp, duelist: e.state, log: trace }; }
       // off camera: the duelist behind the camera never starts; in front, it does
       // (the camera turned away from the duelist after every step: the next step's think sees that camera)
       { PB.setup(9, true); const [fx, fz] = fwd(); const e = duel(fx * 2.2, fz * 2.2); e.cooldown = 0; let started = false, off = 0, onIn = 0;
@@ -163,6 +211,62 @@ try {
     });
     fs.writeFileSync(path.join(OUT, 'input.json'), JSON.stringify(R_, null, 1));
     for (const [k, v] of Object.entries(R_)) { const { log, ...rest } = v; console.log(k.padEnd(10), JSON.stringify(rest)); }
+  }
+
+  // ── the throw-down: a miss in each speed take (the same blow at her side, no press), from the play camera and riding alongside ──
+  if (WHAT.includes('film') || WHAT.includes('tumble')) {
+    for (const [name, take] of [['sprint', 'sprint'], ['rush', 'rush'], ['air', 'air'], ['wallrun', 'wallrun']]) {
+      const ev = speed[take]?.ev; if (ev == null) { console.log('tumble', name, 'needs the speed take\'s frame (run with film)'); continue; }
+      for (const view of ['play', 'side']) {
+        const r = await page.evaluate(({ name, t, ev, view }) => {
+          const plan = new Function('f', 'return ' + t.plan); PB.setup(t.st, true); if (t.at) { Player.x = t.at[0]; Player.z = t.at[1]; for (let i = 0; i < 10; i++) PB.step(); }
+          PB.S.cam = view === 'side' ? PB.sideCam : null; let hitAt = -1, sp0 = null, upAt = -1, hp0 = Player.hp, at = null; const sk = [];
+          for (let f = 0; f < ev + 110 && f < t.N + 110; f++) {
+            if (f === ev + 3) { sp0 = +Math.hypot(Player.vx, Player.vz).toFixed(2); at = { state: Player.state, onGround: Player.onGround, y: +Player.y.toFixed(2) }; Combat.strike(PB.blowAt('light', 10)); }
+            PB.keys(hitAt >= 0 ? {} : plan(f)); PB.S.render = f >= ev - 25;
+            if (PB.S.render) PB.frame(() => `tumble_${name}  ${view}  ${Player.state}  ${Math.hypot(Player.vx, Player.vz).toFixed(1)} m/s  f${f - ev - 3}`); else PB.step();
+            if (hitAt < 0 && Player.state === 'stumble') hitAt = f; if (hitAt >= 0 && upAt < 0 && Player.state !== 'stumble') upAt = f;
+            if (hitAt >= 0) sk.push(+Math.hypot(Player.vx, Player.vz).toFixed(2));
+          }
+          PB.S.render = false; PB.S.cam = null;
+          return { speedAtMiss: sp0, atMiss: at, thrown: hitAt >= 0, skidStart: sk[1], groundS: upAt < 0 ? null : +((upAt - hitAt) / 60).toFixed(3), hpLost: hp0 - Player.hp, camDist: +Cam.dist.toFixed(2) };
+        }, { name, t: TAKES[take], ev, view });
+        await save(`tumble_${name}_${view}`); console.log('  ', name, view, JSON.stringify(r));
+      }
+    }
+  }
+
+  // ── a whole exchange as a player sees it (play camera, Station 10): she answers every blow 50 ms early, then cuts twice in the
+  // opening; the same two attacks under Shipped (today's glint and rules) beside it. And the throw-down's recovery against the cross ──
+  if (WHAT.includes('film') || WHAT.includes('exchange')) {
+    for (const [name, atk, bench] of [['exchange_cross', 'cross', true], ['exchange_overhead', 'overhead', true], ['shipped_cross', 'cross', false], ['shipped_overhead', 'overhead', false]]) {
+      const r = await page.evaluate(({ name, atk, bench }) => {
+        PB.setup(9, bench); const fx = Math.sin(Player.yaw), fz = Math.cos(Player.yaw);
+        const e = Enemies.spawn('duelist', Player.x + fx * 2.6, Player.z + fz * 2.6, { spawn: 'walk' }); e.y = Player.y; e.toIdle(); e.cooldown = 99; e.yaw = Player.yaw + Math.PI; for (let i = 0; i < 20; i++) PB.step();
+        e.x = Player.x + fx * 2.2; e.z = Player.z + fz * 2.2; e.vx = e.vz = 0; e.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); // (back in reach: it drifts while it settles)
+        const def = BENCH[atk], press = new Set(def.hits.map((h) => Math.ceil(h.t * 60 - 1e-6) - 4)), pressed = new Set(), last = Math.ceil(def.hits[def.hits.length - 1].t * 60);
+        const hp0 = Player.hp, ehp0 = e.hp, p0 = Combat.stats.parries, cuts = []; let opened = -1, openFor = 0, cutsIn = 0, openEnd = -1; PB.S.render = true;
+        e.startMelee(def); e.atk.locked = true;
+        const N = last + 120;
+        for (let f = 0; f < N; f++) {
+          const j = e.atk ? Math.round(e.atk.t * 60) : -1; if (press.has(j) && !pressed.has(j)) { pressed.add(j); Input.press('parry'); }
+          const dE = Math.hypot(e.x - Player.x, e.z - Player.z);
+          if (opened >= 0 && cuts.length < 2 && f >= opened + 4 && dE < 2.6 && f - (cuts[cuts.length - 1] ?? -99) >= 16) { PB.key('attack', true); cuts.push(f); } else if (cuts.includes(f - 2)) PB.key('attack', false);
+          if (opened >= 0) PB.keys({ fwd: cuts.length < 2 && f < opened + 60 && dE > 1.9 }); // (in close for two cuts while it's open, then still)
+          const eh = e.hp; PB.frame(() => `${name}  ${Variant.label('parry')}  duelist ${e.state}${e.atk ? ' t=' + e.atk.t.toFixed(2) : ''}  HP ${Math.round(e.hp)}  her HP ${Player.hp}`);
+          if (opened >= 0 && e.hp < eh && f <= opened + 60) cutsIn++;
+          if (opened < 0 && !e.atk && f > 10) opened = f; if (opened >= 0 && openEnd < 0) { if (e.state === 'stagger') openFor++; if (!/^(stagger|hitstun|hurt)$/.test(e.state)) openEnd = f; }
+        }
+        PB.key('attack', false); PB.keys({}); PB.S.render = false;
+        return { parried: Combat.stats.parries - p0, blows: def.hits.length, herHpLost: hp0 - Player.hp, duelistHpLost: Math.round(ehp0 - e.hp), cutsLanded: cutsIn, cutFrames: cuts.map((c) => c - opened), staggerS: +(openFor / 60).toFixed(2), cannotActS: openEnd < 0 ? null : +((openEnd - opened) / 60).toFixed(2), stateAfterOpening: e.state, camDist: +Cam.dist.toFixed(2), duelistDist: +Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(2) };
+      }, { name, atk, bench });
+      await save(name); console.log('  ', name, JSON.stringify(r));
+    }
+    // tumble_recover: the input test's sprint past the cross, filmed: hit 2 throws her down, a press 0.20 s in, hit 3 deflected, up
+    for (const view of ['play', 'side']) {
+      const r = await page.evaluate(({ view }) => { PB.S.cam = view === 'side' ? PB.sideCam : null; const o = PB.tumbleCross(true); PB.S.render = false; PB.S.cam = null; const { log, ...rest } = o; return rest; }, { view });
+      await save(`tumble_recover_${view}`); console.log('  recover', view, JSON.stringify(r));
+    }
   }
 
   // ── the telegraphs, filmed from the side, and the blade's reach at the apex ──
