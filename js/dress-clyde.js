@@ -1,11 +1,12 @@
-// ─── Counterstance · Clyde 7755 Tank (DRAFT v9, cLook = 'C', 2026-12-11) ─────────────────────────────────────────────
+// ─── Counterstance · Clyde 7755 Tank (DRAFT v10, cLook = 'C', 2026-12-11) ─────────────────────────────────────────────
 // Clean, zero-clipping, zero-clutter rebuild across all 6 perspectives (front, 3/4, left/right side, back, top):
 //   - Proportions & Scale: ~2.15 m crown (+39 cm over Vee), proportional commanding ~8.5-head anime hero build (headR 0.114),
 //     clean V-taper torso strictly inside shoulder joints (sw 0.242 > chest 0.232 -> ZERO armpit creases or shoulder striping!),
 //     clean legRad driven 100% from BODY_SHEET.clydeC (ZERO rear butt shark-fin spike!), starless pure void-black suit with
 //     crisp symmetric PCB chest/spine circuit bus & glowing lumbar core.
-//   - Stature: (v9) the director's Alien X picture: a long torso (hips 3.5 cm lower, the shoulders where they were), narrow hips,
-//     slim legs, so the wide chest is the widest thing on him.
+//   - Stature: (v9, v10) the director's Alien X picture, laid over his front at the same height and matched within ~4 cm from
+//     the traps to the hands: shoulders low under sloping traps and a neck as wide as the head, a long V-tapered torso, lean long
+//     arms, narrow hips, slim legs, slimmer bionic shins and boots.
 //   - Head, Chin & Neck: (v8) the C3 sheet's long block head in profile, its face plane upright and 6 cm ahead of the neck, the
 //     neck entering under the skull's back half (CLYDE_C_HEAD_FWD); (v9) upright round the eyes again for the front view.
 //   - Hair: clean high-res swept-back combed scalp cap (NO bumpy sausage crown clumps!), ONE razor-sleek non-clipping anime
@@ -36,19 +37,23 @@
   // ── 1. Massive ~2.18 m Wide-Shouldered Alien-X Tank Proportions (TRUE \ / Power Silhouette, Plumb Upright Posture!) ──
   // Golden rule for buildSkinSteps: broad chest half-width (0.258 m) stays cleanly 2.0 cm INSIDE wide shoulder joints (sw = 0.278 m)
   // -> commanding ~0.87 m deltoid-to-deltoid power width with ZERO armpit creases, sleek Alien-X shoulder sweep, & legSoft: 0.010!
+  // (d31, the director: "he looks like a weird akward fat guy with swollen musceles ... Look at how awesome Alien X's body looks
+  // compared to him". Laid over the picture at the same height his shoulders sat 10-14 cm high and 12% wide, the arms and legs half
+  // as thick again, the neck thin. The shoulders 8 cm lower under the same head (neck +8 cm, the hips 5 cm lower, torso -3 cm),
+  // 2 cm narrower, the arms 5% longer and leaner, the hips and legs slimmer)
   const CLYDE_C_BUILD = {
-    hipW: 0.096,
-    hipH: 1.170,
-    torso: 0.630,
-    neck: 0.144,
+    hipW: 0.090,
+    hipH: 1.120,
+    torso: 0.600,
+    neck: 0.224,
     headR: 0.113,
-    ua: 0.355,
-    fa: 0.340,
-    th: 0.549,
-    sh: 0.621,
-    sw: 0.278,
+    ua: 0.372,
+    fa: 0.356,
+    th: 0.526,
+    sh: 0.594,
+    sw: 0.258,
     legSoft: 0.010,
-    r: { torsoW: 0.258, torsoD: 0.172, ua: 0.110, fa: 0.076, th: 0.100, sh: 0.082, neck: 0.082 },
+    r: { torsoW: 0.236, torsoD: 0.160, ua: 0.092, fa: 0.070, th: 0.090, sh: 0.074, neck: 0.088 },
   };
   const CLYDE_C_BULK = { chest: 1.0, arms: 1.0, neck: 1.0, neckTop: 0.0 };
 
@@ -61,33 +66,37 @@
     [-0.26, 0.036, 0.042, 0.054, 0, 0, 0.42, 0.4, 0.85, 0.14],
     // (d23, the director: "from the side he looks bizarrely thin". The C3 sheet's front runs straight down from the pecs to the belt,
     // a barrel; his tucked in 4-7 cm under the chest. Front +2-5 cm from the pecs to the belt, the upper back +0.6 cm)
-    [-0.20, 0.090, 0.104, 0.104, 0, 0.008, 0.42, 0.4, 0.85, 0.14],
-    [-0.11, 0.148, 0.160, 0.136, 0, 0.016, 0.42, 0.4, 0.85, 0.14],
-    [-0.03, 0.156, 0.172, 0.120, 0, 0.004, 0.42, 0.4, 0.85, 0.14],
-    [0.06, 0.154, 0.174, 0.118, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.16, 0.152, 0.168, 0.118, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.28, 0.172, 0.174, 0.124, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.42, 0.206, 0.190, 0.142, 0, 0, 0.30, 0.14, 0.85, 0.1],
-    [0.55, 0.236, 0.186, 0.154, 0.012, 0, 0.40, 0.16, 0.85, 0.1],
-    [0.625, 0.248, 0.182, 0.160, 0.026, 0, 0.60, 0.18, 0.85, 0.1],
-    [0.68, 0.256, 0.174, 0.170, 0.034, 0, 0.90, 0.18, 0.85, 0.1],
-    [0.78, 0.260, 0.160, 0.176, 0.036, 0, 1.25, 0.18, 0.85, 0.1],
-    [0.86, 0.254, 0.140, 0.168, 0.028, 0, 1.40, 0.18, 0.85, 0.1],
+    // (d31: the waist and belly in under the chest, 2-2.5 cm a side and in front: the chest leads, the belly no longer a barrel)
+    [-0.20, 0.084, 0.096, 0.100, 0, 0.008, 0.42, 0.4, 0.85, 0.14],
+    [-0.11, 0.136, 0.146, 0.128, 0, 0.016, 0.42, 0.4, 0.85, 0.14],
+    [-0.03, 0.142, 0.152, 0.114, 0, 0.004, 0.42, 0.4, 0.85, 0.14],
+    [0.06, 0.140, 0.150, 0.112, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.16, 0.138, 0.146, 0.112, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.28, 0.154, 0.152, 0.118, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.42, 0.186, 0.170, 0.134, 0, 0, 0.30, 0.14, 0.85, 0.1],
+    [0.55, 0.214, 0.180, 0.146, 0.012, 0, 0.40, 0.16, 0.85, 0.1],
+    [0.625, 0.226, 0.180, 0.152, 0.026, 0, 0.60, 0.18, 0.85, 0.1],
+    [0.68, 0.233, 0.174, 0.160, 0.034, 0, 0.90, 0.18, 0.85, 0.1],
+    [0.78, 0.236, 0.160, 0.164, 0.036, 0, 1.25, 0.18, 0.85, 0.1],
+    [0.86, 0.230, 0.140, 0.158, 0.028, 0, 1.40, 0.18, 0.85, 0.1],
   ];
 
   // Proud, upright, commanding Alien-X trapezius & plumb vertical neck (dz above J.neck):
   //   - Sleek diagonal ~24-deg Alien-X trapezius sweeping continuously straight into athletic deltoids (ZERO football-pad hump!)
   //   - Plumb vertical nape & throat (front 0.042, back 0.066 -> crisp ~3.8 cm masculine chin overhang, ZERO hunch, ZERO lean-back!)
+  // (d31: Alien X's yoke: traps sloping from a neck as wide as the head down to shoulders that sit low; the throat full up to
+  // the jaw ("his throat suddenly squeezes very thin into his face"), the neck leaning forward into the skull, 6 cm ahead of it)
   const CLYDE_C_YOKE = [
-    [-0.045, 0.248, 0.122, 0.144, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [-0.010, 0.234, 0.104, 0.126, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.024, 0.204, 0.084, 0.106, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.056, 0.158, 0.066, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.086, 0.106, 0.050, 0.075, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.114, 0.084, 0.043, 0.066, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.144, 0.078, 0.045, 0.060, 0, 0, 0.42, 0.4, 0.85, 0.14], // (d23: the neck's top leans forward into the skull, which sits
-    [0.176, 0.072, 0.050, 0.054, 0, 0, 0.42, 0.4, 0.85, 0.14], // 6 cm ahead of it: the nape runs straight up into the occiput)
-    [0.208, 0.064, 0.058, 0.046, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [-0.045, 0.232, 0.120, 0.150, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [-0.010, 0.216, 0.106, 0.138, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.025, 0.186, 0.094, 0.122, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.060, 0.146, 0.086, 0.106, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.095, 0.110, 0.082, 0.092, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.130, 0.092, 0.080, 0.082, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.165, 0.082, 0.081, 0.074, 0, 0, 0.42, 0.4, 0.85, 0.14], // (narrowing into the jaw from the front, so its corners
+    [0.200, 0.074, 0.085, 0.066, 0, 0, 0.42, 0.4, 0.85, 0.14], // still cut against the sky; deep from the side)
+    [0.240, 0.068, 0.092, 0.058, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.280, 0.062, 0.098, 0.050, 0, 0, 0.42, 0.4, 0.85, 0.14],
   ];
 
   // Bold, wide, 100% symmetric Year 7755 Cyber-Architect PCB chest & spine bus (cleanly framed on broad front pecs & back lats!)
@@ -112,23 +121,25 @@
     upperArm: {
       span: 196,
       rows: [
-        [0.00, 102, 58, 58, 2.14], // sleek sculpted deltoid cap flush with diagonal trapezius (ZERO football-pad hump!)
         // (d29, the Alien X picture: his shoulder is a cap over the arm, not one sausage down to the elbow; the deltoid's peak
         // higher, a waist at its insertion, then the bicep)
-        [0.16, 124, 69, 70, 2.16], // broad commanding deltoid peak, as deep as it is wide from the side (d19)
-        [0.34, 108, 64, 66, 2.16], // the deltoid's insertion
-        [0.50, 106, 66, 63, 2.16], // strong heroic bicep/tricep
-        [0.68, 96, 56, 56, 2.16],
-        [0.86, 86, 47, 47, 2.16],
-        [1.00, 76, 40, 40, 2.18],
+        // (d31: "swollen musceles": Alien X's upper arm, laid over his, was two thirds as thick. 19 cm at the deltoid, 16.5 at the
+        // bicep, 12.5 at the elbow; the forearm stays big, his is bigger than the elbow, as Alien X's)
+        [0.00, 90, 50, 50, 2.14],
+        [0.16, 100, 56, 57, 2.16], // the deltoid's peak
+        [0.34, 88, 51, 52, 2.16], // the deltoid's insertion
+        [0.50, 87, 53, 50, 2.16], // the bicep and tricep
+        [0.68, 80, 46, 46, 2.16],
+        [0.86, 72, 40, 40, 2.16],
+        [1.00, 66, 35, 35, 2.18],
       ],
     },
     forearm: {
       span: 182,
       rows: [
         [0.00, 76, 40, 40, 2.18], // seamless athletic taper from huge upper arm into sleek wrist (ZERO Popeye lump!)
-        [0.20, 79, 42, 41, 2.22],
-        [0.45, 68, 36, 35, 2.24],
+        [0.20, 76, 41, 40, 2.22],
+        [0.45, 66, 35, 34, 2.24],
         [0.70, 56, 30, 29, 2.24],
         [0.88, 45, 24, 24, 2.22],
         [1.00, 40, 22, 22, 2.20],
@@ -139,12 +150,13 @@
       rows: [
         // (d29, the director's Alien X picture: "I want a body stature like this". Long, slim legs under the wide chest, hips no wider
         // than the waist; 1.5-2 cm off each side of the thigh, the depth kept)
-        [0.00, 110, 60, 64, 2.12],
-        [0.18, 112, 62, 64, 2.14],
-        [0.38, 104, 59, 60, 2.16],
-        [0.60, 92, 53, 53, 2.18],
-        [0.82, 82, 48, 46, 2.20],
-        [1.00, 74, 41, 39, 2.24],
+        // (d31: another 1.1 cm a side)
+        [0.00, 102, 58, 62, 2.12],
+        [0.18, 104, 60, 62, 2.14],
+        [0.38, 96, 57, 58, 2.16],
+        [0.60, 86, 51, 51, 2.18],
+        [0.82, 78, 46, 44, 2.20],
+        [1.00, 72, 40, 38, 2.24],
       ],
     },
     shin: {
@@ -169,7 +181,7 @@
     eye: [0.54, 1.38, 1.18, 0, -0.12, 0.108], // sleek piercing upward-slanted glowing anime warrior eyes!
     bridgeY: 0.16,
     socketY: -0.02,
-    c0: [0, -0.45, 0.24],
+    c0: [0, -0.50, 0.36], // (d31: with the face 0.12-0.14 further forward since d23, the rays to the jaw and chin start inside them again)
     c1: [0, 0.1, 0.1],
     square: 0.34, // crisp angular stylized masculine cheekbones & jaw corner (NO soft egg oval!)
     wide: 1.15,
@@ -726,7 +738,8 @@
       ],
     };
     // (d19: the C3 sheet's boots are a third wider than his were: the whole foot scaled out about the ankle, 26% wider, 12% longer)
-    for (const m of [part.m, part.sole, ...part.extra]) m.geometry.scale(1.26, 1.0, 1.12);
+    // (d31: Alien X's feet: 10% wider, 5% longer)
+    for (const m of [part.m, part.sole, ...part.extra]) m.geometry.scale(1.10, 1.0, 1.05);
     return part;
   };
 
@@ -838,6 +851,8 @@
 
     // Powerful athletic hourglass bionic profile anchoring the massive upper tank build (0.104 m calf -> 0.040 m ankle gimbal)
     // (d19: the sheet's lower legs are a third wider at the shin and ankle; the frame stays open, its guards and struts move out)
+    // (d31: Alien X's calves, laid over these, were two thirds as wide; the whole lower leg 14% slimmer, GK)
+    const GK = 0.86;
     const GRV = [
       [0.00, 0.090, 0.088, 0.080],
       [0.12, 0.098, 0.100, 0.096],
@@ -847,7 +862,7 @@
       [0.68, 0.062, 0.064, 0.058],
       [0.84, 0.064, 0.066, 0.058],
       [0.92, 0.064, 0.066, 0.058],
-    ];
+    ].map(([q, a, b2, c]) => [q, a * GK, b2 * GK, c * GK]);
     const grv = (q, k) => {
       let i = 0;
       while (i < GRV.length - 2 && q > GRV[i + 1][0]) i++;
@@ -868,7 +883,7 @@
     Hard.add(K, Hard.shell({
       y0: -0.04 * Ls,
       y1: -0.88 * Ls,
-      r: (v) => lerp(0.050, 0.029, sstep(0.10, 0.58, v)),
+      r: (v) => lerp(0.050, 0.029, sstep(0.10, 0.58, v)) * GK,
       a0: 0,
       a1: TAU,
       th: 0.005,
@@ -880,7 +895,7 @@
       Hard.add(K, Hard.shell({
         y0: -(qRing - 0.020) * Ls,
         y1: -(qRing + 0.020) * Ls,
-        r: () => 0.0345,
+        r: () => 0.0345 * GK,
         a0: 0,
         a1: TAU,
         th: 0.0055,
@@ -899,7 +914,7 @@
     Hard.add(K, Hard.shell({
       y0: 0.032,
       y1: -0.125 * Ls,
-      r: (v) => lerp(0.068, 0.062, v),
+      r: (v) => lerp(0.068, 0.062, v) * GK,
       a0: Math.PI * 0.56,
       a1: Math.PI * 1.44,
       th: 0.007,
@@ -967,7 +982,7 @@
 
     // Lower-shin lateral stabilizer pistons tucked cleanly from mid-calf (q=0.50) down to ankle gimbal (q=0.84)
     for (const sSide of [so, -so]) {
-      const rMid = 0.057, rAnk = 0.055; // (d19: inside the wider lower guards' edges, so no crutch rods outside the shin)
+      const rMid = 0.057 * GK, rAnk = 0.055 * GK; // (d19: inside the wider lower guards' edges, so no crutch rods outside the shin)
       Hard.add(K, Hard.strut([sSide * rMid, -0.49 * Ls, -0.006], [sSide * rAnk, -0.84 * Ls, -0.006], 0.0048), steelMat, at);
       Hard.add(K, Hard.disc(0.011, 0.010, 12), tiMat, { ...at, off: [rMid, -0.49 * Ls, -0.006], side: sSide });
     }
@@ -1116,14 +1131,15 @@
     // (d29, the director: "the weird folds on his pants look awful ... I want a body stature like this" (the Alien X picture): the
     // quilted rolls and the balloon gone; tapered pressure trousers, fullest at the upper thigh, narrowing straight into the knee cinch,
     // a little deeper than wide so the side keeps its weight)
+    // (d31: 1-1.4 cm slimmer again, over the slimmer thighs, and the cinch with them)
     const PANT = [
-      [-0.04, 0.106, 0.094, 0.124, 0.128],
-      [0.08, 0.114, 0.098, 0.132, 0.136],
-      [0.20, 0.114, 0.098, 0.128, 0.130],
-      [0.32, 0.106, 0.094, 0.118, 0.120],
-      [0.40, 0.098, 0.091, 0.106, 0.108],
-      [0.445, 0.090, 0.088, 0.090, 0.088], // gathered 1 cm INSIDE the knee-cinch cuff (ZERO buckle poke)
-      [0.478, 0.086, 0.084, 0.086, 0.084],
+      [-0.04, 0.096, 0.086, 0.112, 0.116],
+      [0.08, 0.102, 0.088, 0.118, 0.122],
+      [0.20, 0.100, 0.088, 0.114, 0.116],
+      [0.32, 0.094, 0.084, 0.104, 0.106],
+      [0.40, 0.088, 0.082, 0.094, 0.096],
+      [0.445, 0.082, 0.080, 0.082, 0.080], // gathered 1 cm INSIDE the knee-cinch cuff (ZERO buckle poke)
+      [0.478, 0.078, 0.076, 0.078, 0.076],
     ];
     const pantAt = (u, k) => {
       let i = 0;
@@ -1169,7 +1185,7 @@
       Hard.add(steel, Hard.shell({
         y0: cinchY0,
         y1: cinchY1,
-        r: (v) => lerp(0.098, 0.095, v),
+        r: (v) => lerp(0.090, 0.087, v),
         a0: 0,
         a1: TAU,
         th: 0.0070,
@@ -1177,7 +1193,7 @@
         cols: 14,
         bev: 0.0022,
       }), strapMat, wingAt);
-      const bA = boneOut, bR = 0.101;
+      const bA = boneOut, bR = 0.093;
       const buckleGeo = new THREE.BoxGeometry(0.011, 0.030, 0.030);
       buckleGeo.rotateY(bA);
       buckleGeo.translate(Math.sin(bA) * bR, (cinchY0 + cinchY1) * 0.5, Math.cos(bA) * bR);
@@ -1208,8 +1224,8 @@
         const outerK = clamp01(1 - da);
         // Smooth flush tuck under belt (v=0) flaring decisively OUTWARD past the trouser silhouette (v=1) like draft_C3_wing_panels.jpg!
         // (d29: they hug the slimmer trousers, a plate over the hip, not a skirt; 1-2 cm proud at the hem)
-        const rTop = lerp(0.090, 0.072, outerK) + Math.max(0, Math.cos(a2)) * 0.022;
-        const rBot = lerp(0.124, 0.134, outerK) - Math.max(0, -Math.cos(a2)) * 0.008;
+        const rTop = lerp(0.084, 0.068, outerK) + Math.max(0, Math.cos(a2)) * 0.020;
+        const rBot = lerp(0.112, 0.120, outerK) - Math.max(0, -Math.cos(a2)) * 0.008;
         const r0 = lerp(rTop, rBot, Math.pow(v, 0.72));
         if (u === undefined) return r0;
         // (the top stays flush under the belt; from a third of the way down it rides 1 cm over the balloon, never inside it)
@@ -1382,10 +1398,10 @@
       SWAY: 0.036,
       ROLL: 0.056,
       COUNTER: 0.52,
-      FOOT_X: 0.169, // (d29: 2.6 cm in with the narrower hips)
+      FOOT_X: 0.163, // (d29, d31: 3.2 cm in with the narrower hips)
       HEAVY: 2.0,
     };
-    const CLYDE_C_STANCE = [[0.234, -0.15, 0.28], [-0.204, 0.13, -0.16]]; // (d29: 2.6 cm in with the narrower hips, the legs at the same angle)
+    const CLYDE_C_STANCE = [[0.228, -0.15, 0.28], [-0.198, 0.13, -0.16]]; // (d29, d31: 3.2 cm in with the narrower hips, the legs at the same angle)
 
     const origCarry = Moves.carry.bind(Moves);
     Moves.carry = function carryWithC(e, o, c) {
@@ -1498,13 +1514,14 @@
           // like this". The feet under the hips, not planted wide; the weight on his left leg, the right foot a step ahead and turned
           // out, the hips shifted over the standing leg and the chest rolled back against them. The arms hang: the elbows out over
           // the lats, the forearms angled back in, the hands beside the thighs, not held out in an A)
-          q.fRx = 0.085; q.fLx = -0.125;
+          // (d31: the longer arms hang to mid-thigh as Alien X's, the wrists ~1 m up, the hands 26-27 cm out)
+          q.fRx = 0.065; q.fLx = -0.095; // (Alien X's knees nearly touch)
           q.fRz = 0.07; q.fLz = -0.03;
           q.fRa = 0.42; q.fLa = -0.16;
           q.hx = -0.03; q.pR = 0.05; q.roll = -0.035;
-          q.rR = 0.31; q.rL = 0.32;
-          q.yR = -0.706; q.yL = -0.716;
-          q.aR = 1.36; q.aL = -1.38;
+          q.rR = 0.262; q.rL = 0.272;
+          q.yR = -0.752; q.yL = -0.764;
+          q.aR = 1.36; q.aL = -1.39;
           q.eR = -0.6; q.eL = 0.55;
           Player.anim.plant = null;
           if (Player.embodied) Player.embodied.active = false;
