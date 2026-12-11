@@ -1,7 +1,7 @@
 // Clyde body study vs the design sheet (RTX 4090): the figure in the sheet's own poses (the A-pose from the front, arms hanging from
 // the side and the back), near-orthographic, as green-screen masks and as lit stills. dev/tools/clyde-sheet-fit.py lays them over the sheet.
-// Usage: [CLOOK=X] node dev/tools/clyde-sheet-fit.mjs <tag> [poses.json]   →  scratch/clyde_redesign/fit_<tag>/{front,side,back}_{mask,lit}.png
-//   poses.json (optional): { "A": {pose keys}, "H": {pose keys} } laid over the defaults below
+// Usage: [CLOOK=X] node dev/tools/clyde-sheet-fit.mjs <tag> [poses.json]   →  scratch/clyde_redesign/fit_<tag>/{front,side,back}[w]_{mask,lit}.png
+//   poses.json (optional): { "A": {pose keys}, "H": {pose keys}, "W": {pose keys} } laid over the defaults below
 import '../../dev/tools/hide-windows.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,8 +17,9 @@ const STILL = { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0
 const POSES = {
   A: { ...STILL, rR: 0.66, aR: 1.5708, yR: -0.62, rL: 0.66, aL: -1.5708, yL: -0.62, eR: 0, eL: 0, ...(OVER.A || {}) }, // the sheet's "T-pose" (an A-pose)
   H: { ...STILL, rR: 0.31, aR: 1.5, yR: -0.72, rL: 0.31, aL: -1.5, yL: -0.72, eR: -0.5, eL: 0.5, ...(OVER.H || {}) }, // arms hanging
+  W: OVER.W || null, // Use the viewer's actual X stance unless testing a pose override.
 };
-const VIEWS = [['front', 'A', 0], ['side', 'H', -90], ['back', 'H', 180]];
+const VIEWS = [['front', 'A', 0], ['side', 'H', -90], ['back', 'H', 180], ['frontw', 'W', 0], ['sidew', 'W', -90], ['backw', 'W', 180]];
 
 const H = await open({ path: '/?off=burn,rehearse#playground/0', w: W, h: Hh, gpu: true, seed: 1 });
 const page = H.page;

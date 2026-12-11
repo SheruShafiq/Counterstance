@@ -119,18 +119,19 @@
   // dev/tools/clyde-sheet-fit.mjs + .py, the sheet's chin at our 1.946 m (3.16 mm a sheet pixel). Landmarks (m off the floor): the
   // deltoids' tops 1.84, the shoulder joints 1.75 and 0.62 apart, the armpits 1.54, the crotch 1.04, the knees 0.70; the traps run
   // from under the jaw (1.93) to the shoulder's point; the waist 0.39 across at 1.30, the hips 0.46; each thigh 0.23 across, the
-  // knee 0.15, the calf 0.20, the ankle 0.094; the chest 0.43 deep, the small of the back at 1.25 ──
+  // knee 0.15, the calf 0.20, the ankle 0.094; the chest 0.43 deep, the small of the back at 1.25.
+  // The wide-stance sheet keeps the waist near 39 cm, with fuller shoulders and forearms and a smaller head.
   const CLYDE_X_BUILD = {
-    hipW: 0.105,
+    hipW: 0.110,
     hipH: 1.160,
     torso: 0.640,
     neck: 0.152,
-    headR: 0.124,
+    headR: 0.118,
     ua: 0.390,
     fa: 0.290,
     th: 0.420,
     sh: 0.694,
-    sw: 0.295,
+    sw: 0.300,
     legSoft: 0.010,
     r: { torsoW: 0.290, torsoD: 0.200, ua: 0.098, fa: 0.076, th: 0.110, sh: 0.080, neck: 0.100 },
   };
@@ -142,10 +143,10 @@
     [-0.125, 0.215, 0.135, 0.118, 0, 0.006, 0.42, 0.4, 0.85, 0.14],
     [-0.047, 0.205, 0.162, 0.138, 0, 0.004, 0.42, 0.4, 0.85, 0.14],
     [0.03, 0.198, 0.168, 0.125, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.14, 0.195, 0.176, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.25, 0.192, 0.184, 0.118, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.375, 0.198, 0.185, 0.129, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.47, 0.226, 0.205, 0.150, 0, 0, 0.3, 0.14, 0.85, 0.1],
+    [0.14, 0.195, 0.176, 0.128, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.25, 0.192, 0.184, 0.157, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.375, 0.198, 0.185, 0.163, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.47, 0.226, 0.205, 0.170, 0, 0, 0.3, 0.14, 0.85, 0.1],
     [0.5625, 0.262, 0.209, 0.185, 0.006, 0, 0.36, 0.15, 0.85, 0.1],
     [0.656, 0.280, 0.200, 0.204, 0.014, 0, 0.5, 0.17, 0.85, 0.1],
     [0.75, 0.285, 0.194, 0.215, 0.03, 0, 0.8, 0.18, 0.85, 0.1],
@@ -155,12 +156,12 @@
   // [m above the neck joint (1.80), ...]: the traps one slope from under the jaw to the shoulder's point, the neck's back a thick column
   const CLYDE_X_YOKE = [
     [0, 0.285, 0.143, 0.186, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.03, 0.285, 0.115, 0.168, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.05, 0.272, 0.099, 0.159, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.075, 0.228, 0.093, 0.145, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.1, 0.178, 0.087, 0.131, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.12, 0.140, 0.085, 0.100, 0, 0, 0.42, 0.4, 0.85, 0.14],
-    [0.14, 0.100, 0.090, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.03, 0.300, 0.115, 0.168, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.05, 0.312, 0.099, 0.159, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.075, 0.268, 0.093, 0.145, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.1, 0.215, 0.087, 0.131, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.12, 0.170, 0.085, 0.100, 0, 0, 0.42, 0.4, 0.85, 0.14],
+    [0.14, 0.118, 0.090, 0.088, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.165, 0.090, 0.090, 0.078, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.2, 0.088, 0.090, 0.068, 0, 0, 0.42, 0.4, 0.85, 0.14],
     [0.24, 0.086, 0.090, 0.064, 0, 0, 0.42, 0.4, 0.85, 0.14],
@@ -250,27 +251,27 @@
     upperArm: {
       span: 390,
       rows: [
-        [0.00, 184, 92, 92, 2.12],
-        [0.05, 204, 100, 100, 2.14],
-        [0.12, 212, 104, 104, 2.16],
-        [0.25, 200, 98, 96, 2.16],
-        [0.40, 186, 92, 88, 2.16],
-        [0.55, 190, 96, 90, 2.16],
-        [0.72, 186, 92, 88, 2.16],
-        [0.88, 172, 84, 82, 2.16],
-        [1.00, 160, 78, 78, 2.18],
+        [0.00, 220, 105, 105, 2.12],
+        [0.05, 224, 108, 108, 2.14],
+        [0.12, 224, 110, 110, 2.16],
+        [0.25, 210, 103, 101, 2.16],
+        [0.40, 195, 96, 92, 2.16],
+        [0.55, 200, 101, 95, 2.16],
+        [0.72, 195, 96, 92, 2.16],
+        [0.88, 180, 88, 86, 2.16],
+        [1.00, 168, 82, 82, 2.18],
       ],
     },
     forearm: {
       span: 290,
       rows: [
-        [0.00, 165, 80, 80, 2.18],
-        [0.12, 186, 88, 84, 2.22],
-        [0.30, 180, 84, 80, 2.24],
-        [0.50, 150, 70, 68, 2.24],
-        [0.70, 118, 56, 54, 2.22],
-        [0.90, 100, 46, 46, 2.22],
-        [1.00, 96, 44, 44, 2.20],
+        [0.00, 173, 84, 84, 2.18],
+        [0.12, 195, 92, 88, 2.22],
+        [0.30, 189, 88, 84, 2.24],
+        [0.50, 158, 74, 71, 2.24],
+        [0.70, 124, 59, 57, 2.22],
+        [0.90, 105, 48, 48, 2.22],
+        [1.00, 100, 46, 46, 2.20],
       ],
     },
     thigh: {
@@ -278,11 +279,11 @@
       rows: [
         [0.00, 212, 140, 128, 2.12],
         [0.20, 225, 150, 130, 2.14],
-        [0.40, 227, 150, 124, 2.16],
-        [0.52, 215, 140, 118, 2.16],
-        [0.64, 200, 128, 112, 2.18],
-        [0.76, 185, 100, 102, 2.18],
-        [0.88, 167, 78, 96, 2.20],
+        [0.40, 225, 150, 124, 2.16],
+        [0.52, 208, 140, 118, 2.16],
+        [0.64, 190, 128, 112, 2.18],
+        [0.76, 176, 100, 102, 2.18],
+        [0.88, 160, 78, 96, 2.20],
         [1.00, 149, 58, 92, 2.22],
       ],
     },
@@ -546,9 +547,10 @@
     };
     const arms = limbRows('upperArm', 'forearm', b.ua, b.fa), legs = limbRows('thigh', 'shin', b.th, b.sh);
     const Lc = b.ua + b.fa;
-    // Smooth rounded deltoid dome emerging cleanly from sw=0.242 flush with trapezius -> ZERO dip or armpit crease!
+    // The X cap starts 12.5 cm above the joint. Keep its radius and the first arm ring on the same curve.
+    const capCenter = X ? 0.005 : 0.068, capRadius = X ? 0.130 : 0.118;
     const armRad = S.armRad.map(() => (u, th) => {
-      const d = (0.068 - u * Lc) / 0.118;
+      const d = (capCenter - u * Lc) / capRadius;
       const dome = d > 0 ? Math.sqrt(Math.max(0.10, 1 - d * d)) : 1;
       return sheetLimb(arms, clamp01(u), th) * dome;
     });
@@ -557,7 +559,7 @@
       const dome = u < 0.05 ? Math.sqrt(Math.max(0.14, 1 - ((0.05 - u) / 0.105) ** 2)) : 1;
       return sheetLimb(legs, clamp01(u), th) * dome;
     };
-    return { ...S, torsoRows, vTop, vSkin, neckXZ, armRad, legRad, approvedShape: S };
+    return { ...S, torsoRows, vTop, vSkin, neckXZ, armRad, legRad, u0A: X ? (capCenter - capRadius) / Lc : S.u0A, approvedShape: S };
   };
 
   // ── Geometry Helpers ──
@@ -1671,8 +1673,12 @@
           q.yR = -0.752; q.yL = -0.764;
           q.aR = 1.36; q.aL = -1.39;
           q.eR = -0.6; q.eL = 0.55;
-          // (X: the turnaround's arms, the upper arms angled out from the shoulder, the elbows out, the forearms back in to the thighs)
-          if (Player.fig.cX) { q.rR = 0.38; q.rL = 0.39; q.aR = 1.30; q.aL = -1.33; q.yR = -0.76; q.yL = -0.77; q.eR = -0.85; q.eL = 0.8; }
+          // Wide-stance sheet. The sheet-fit tool captures this pose directly.
+          if (Player.fig.cX) {
+            q.hy = -0.01; q.hx = 0; q.roll = 0; q.pR = 0; q.cLean = 0;
+            q.fRx = 0.19; q.fLx = -0.19; q.fRz = -0.07; q.fLz = -0.07; q.fRa = 0.58; q.fLa = -0.58;
+            q.rR = 0.342; q.rL = 0.342; q.aR = 1.48; q.aL = -1.48; q.yR = -0.725; q.yL = -0.725; q.eR = -0.8; q.eL = 0.8;
+          }
           const hp = Player.fig.cX ? 0.15 : 0.7; // (d35: the hands half closed, as in play, not open flippers; X: Alien X's, open and relaxed)
           Player.handPose = [hp, hp];
           Player.anim.plant = null;
