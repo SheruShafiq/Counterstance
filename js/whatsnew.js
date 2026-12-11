@@ -17,7 +17,7 @@ const WhatsNew = {
     const u = this.unseen(); if (u.sections.length || u.commits.length) this.open(u); },
   md(t) { const e = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); return e.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>'); },
   open(u = null) {
-    if (!DEV_HOST) return; // (a tool for making the game: the public site never shows it)
+    if (!devTools()) return; // (a tool for making the game: the public site never shows it)
     if (!u) u = { sections: (typeof NEWS !== 'undefined' ? NEWS.sections : []).slice(0, 6), commits: (typeof NEWS !== 'undefined' ? NEWS.commits : []).slice(0, 12), all: true };
     let el = document.getElementById('news');
     if (!el) {

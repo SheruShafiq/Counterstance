@@ -104,7 +104,7 @@ const Pencil = {
 { const r0 = R.render; R.render = function () { Pencil.frame(); return r0.apply(this, arguments); }; }
 // Settings → Story prologue → Pencil: its row, after the prologue's (prologue.js puts that one beside "Skip the intro")
 { const near = document.getElementById('s-prologue'), row = near && near.closest('.set');
-  if (row && !document.getElementById('s-pencil')) { const r = document.createElement('div'); r.className = 'set'; r.setAttribute('data-dev', ''); r.hidden = !DEV_HOST;
+  if (row && !document.getElementById('s-pencil')) { const r = document.createElement('div'); r.className = 'set'; r.setAttribute('data-dev', ''); r.hidden = !devTools();
     r.innerHTML = '<label for="s-pencil">Pencil</label><div class="ctl"><input type="range" id="s-pencil" min="0" max="100" step="5"><output id="o-pencil"></output></div><p class="d">The montage drawn by a hand that grows up with the child: a blank sheet at the birth, crayon, pencil, charcoal and wash, ink over light at the wedding, the game\'s own look at the chapel doors. 0 is today\'s look.</p>'; row.after(r);
     const el = r.querySelector('input'), o = r.querySelector('output'), fmt = (v) => (v <= 0 ? 'OFF' : `${v}%`); el.value = Math.round(Pencil.strength() * 100); o.textContent = fmt(+el.value);
     el.addEventListener('input', () => { Settings.set('pencil', +el.value); o.textContent = fmt(+el.value); }); } }

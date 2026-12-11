@@ -284,7 +284,7 @@ const Settings = {
     delete saved.hudStyle; delete saved._m4; // (the HUD styles went 2026-10-12: the implant is the HUD)
     DefaultsSync.load(this, saved, '_m5'); // (2026-10-13: the defaults shared through git)
   },
-  get(k) { if (!this.v) this.load(); return k === 'perfHud' && !DEV_HOST ? false : this.v[k]; }, // (the performance overlay and F3 are the developer's: util.js DevGate)
+  get(k) { if (!this.v) this.load(); return k === 'perfHud' && !devTools() ? false : this.v[k]; }, // (the performance overlay and F3 are the developer's: util.js DevGate)
   set(k, val) { if (!this.v) this.load(); DefaultsSync.set(this, k, val); if (typeof Gfx !== 'undefined') { if (GFX_KEYS.includes(k)) Gfx.touched(); if (GFX_KEYS.includes(k) || k === 'resH' || k === 'dynRes') Gfx.apply(); } }, // (the graphics: Custom when a knob moves, applied at once: gfx.js)
 };
 

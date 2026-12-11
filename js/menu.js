@@ -24,6 +24,7 @@ const Menu = {
     // second tab, How it plays its third and a row in pause (where you'd want it mid-fight), the model viewer in pause's ## dev
     on('p-howto', () => this.howto('pause'));
     on('p-moves', () => this.moves('pause'));
+    on('m-howto', () => this.moves('title')); // (demo, the user 2026-12-11: "a litle 'How To' or guide in the menu to let the players know all the possible mechannics")
     on('d-moves', () => this.moves('dead'));
     on('h-back', () => this.goBack());
     $('title').addEventListener('click', () => { if ($('title').classList.contains('splash') && this.ready) this.unsplash(); });

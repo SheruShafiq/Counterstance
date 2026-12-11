@@ -10,6 +10,11 @@ const TAU = Math.PI * 2;
 const DEV_PASS = 'db4088416bd01083b030f26a6962382a15e00f54c58555837d9dfe5a0edb00db'; // the password's SHA-256 (dev/tools/devpass.mjs sets a new one)
 const devUnlocked = () => { try { return localStorage.getItem('cs-dev') === DEV_PASS; } catch (e) { return false; } };
 let DEV_HOST = true;
+// The demo (the demo branch, counterstance-demo.vercel.app; the user, 2026-12-11: "for some reason I can see all the dev options"): DEV_HOST
+// still true, as every feature lives behind it since 2026-10-29, but the developer's tools (everything marked data-dev, the performance overlay)
+// shown only on a device unlocked with the developer password (DevGate.ask: 7 taps on the title's build id, or #dev).
+const DEMO_BUILD = true;
+const devTools = () => DEV_HOST && (!DEMO_BUILD || devUnlocked());
 // The agents' profile (the user, 2026-10-13: "maybe we should have a profile just for you, while u r working in your headless browsers or
 // claude browsers? ... no intro skipping the first time, or showing what was last played and muting audio etc etc are all in that profile"):
 // Claude's own browser pane (its user agent says "Claude/") or ?agent. Silent (audio.js, title.js), never writes js/defaults.js (input.js),
@@ -38,13 +43,13 @@ const agentWants = (k) => typeof location !== 'undefined' && new RegExp(`[?&]${k
 // Everything marked data-dev (bare: the key bindings' data-dev="kb"/"pad" is their device) in index.html (pause rows, settings rows, Playground buttons, the title's viewer) hidden off the dev host, and put
 // back when it returns (the check). Rows that hide themselves for their own reasons also ask DEV_HOST (shell.js p-try, playground.js pg-cs)
 const DevGate = {
-  apply() { if (typeof document === 'undefined') return; for (const e of document.querySelectorAll('[data-dev=""]')) { if (!DEV_HOST && !e.hidden) { e.hidden = true; e.dataset.devHid = '1'; } else if (DEV_HOST && e.dataset.devHid) { e.hidden = false; delete e.dataset.devHid; } } },
+  apply() { if (typeof document === 'undefined') return; const on = devTools(); for (const e of document.querySelectorAll('[data-dev=""]')) { if (!on && !e.hidden) { e.hidden = true; e.dataset.devHid = '1'; } else if (on && e.dataset.devHid) { e.hidden = false; delete e.dataset.devHid; } } },
   taps: 0, tapT: 0,
   tap() { const t = performance.now(); this.taps = t - this.tapT < 1500 ? this.taps + 1 : 1; this.tapT = t; if (this.taps >= 7) { this.taps = 0; this.ask(); } }, // the title's build id: 7 quick taps
   async ask() {
     if (location.hash === '#dev') history.replaceState(null, '', location.pathname + location.search);
     if (devUnlocked()) { if (confirm('Developer mode is on for this device. Turn it off?')) { try { localStorage.removeItem('cs-dev'); } catch (e) {} location.reload(); } return; }
-    if (DEV_HOST) { alert('This is a dev host: everything is already on.'); return; }
+    if (devTools()) { alert('This is a dev host: everything is already on.'); return; }
     const p = prompt('Developer password'); if (!p) return;
     const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(p)))].map((b) => b.toString(16).padStart(2, '0')).join('');
     if (h !== DEV_PASS) { alert('Not that.'); return; }

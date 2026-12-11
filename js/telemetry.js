@@ -164,10 +164,11 @@ const Telemetry = {
       } catch (e) { keep(); }
     }
   },
-  // Settings → Interface: "Send performance reports", put after the performance overlay's row by this file (index.html and menu.js untouched)
+  // Settings → Graphics and performance: "Send performance reports", after the Bloom row (index.html and menu.js untouched). It sat after the
+  // performance overlay, in the Developer group: a choice every player makes, where only the developer's tools are (2026-12-11, the demo)
   row() {
     try {
-      const at = document.getElementById('s-perfhud'), set = at && at.closest('.set'); if (!set || document.getElementById('s-telemetry')) return;
+      const at = document.getElementById('s-bloomq'), set = at && at.closest('.set'); if (!set || document.getElementById('s-telemetry')) return;
       const d = document.createElement('div'); d.className = 'set';
       d.innerHTML = '<label for="s-telemetry">Send performance reports</label><div class="ctl"><input type="checkbox" id="s-telemetry"></div><p class="d">Every 30 seconds, this device\'s frame times, hitches, errors and graphics hardware go to the developer, so a slowdown or a crash on your machine can be found and fixed. No name, no account, no address. Off: nothing leaves the device.</p>';
       set.after(d); const el = d.querySelector('input'); el.dataset.key = 'telemetry'; el.checked = !!Settings.get('telemetry');

@@ -13,7 +13,7 @@ const Title = (() => {
   let host = null, root = null, api = null;
   // the terminal's commands: the plain word anyone reads, the flag a developer smiles at (2026-10-07: "I love the flags in the ui options")
   const MENU = [['m-continue', 'continue', '--from checkpoint'], ['m-story', 'new', '--campaign'], ['m-town', 'explore', 'cd ~/tombaugh'], ['m-arcade', 'arcade', '--waves'],
-    ['m-playground', 'playground', '--every-move'], ['m-hero', 'hero', () => '--' + (Settings.get('hero') || 'vee')], ['m-coop', 'coop', '--room <name>'], ['m-settings', 'settings', '~/.config/counterstance']];
+    ['m-playground', 'playground', '--every-move'], ['m-howto', 'man', 'counterstance'], ['m-hero', 'hero', () => '--' + (Settings.get('hero') || 'vee')], ['m-coop', 'coop', '--room <name>'], ['m-settings', 'settings', '~/.config/counterstance']];
   function setup() {
     // (three r187's renderer, its node materials and bloom: js/webgpu/title.js; the WebGL title went with r170's renderer, 2026-11-26.
     // None in the solo partner's hidden game, ?bot=1: nobody sees it)

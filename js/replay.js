@@ -48,7 +48,7 @@ const Replay = {
       if (R.rec && !R.rec.full) R.after();
     };
     const toTitle = Game.toTitle; Game.toTitle = function (...a) { if (!R.playing) { R.prev = R.rec || R.prev; R.rec = null; } return toTitle.apply(this, a); };
-    addEventListener('keydown', (e) => { if (DEV_HOST && (e.code === 'Backquote' || e.key === '`') && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); this.mark(); } });
+    addEventListener('keydown', (e) => { if (devTools() && (e.code === 'Backquote' || e.key === '`') && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); this.mark(); } });
   },
 
   // ── recording ──

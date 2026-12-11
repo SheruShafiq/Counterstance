@@ -337,7 +337,7 @@ const PG = {
     }
     document.getElementById('pg-h').textContent=town?`${Campaign.def.name} · Sandbox`:'Playground';
     document.getElementById('pg-rebuild').hidden=!town;
-    document.getElementById('pg-cs').hidden=town||!DEV_HOST; document.getElementById('pg-talk').hidden=town||!DEV_HOST;
+    document.getElementById('pg-cs').hidden=town||!devTools(); document.getElementById('pg-talk').hidden=town||!devTools();
     document.getElementById('pg-safe').checked=this.invulnerable;
     document.getElementById('pg-hero').querySelector('.mi-k').textContent=`Hero: ${Player.def.name} · switch`;
     document.getElementById('pg-power-state').textContent=`${Math.floor(Combat.debt)} Weight · ${Math.ceil(Player.hp)} health`;
@@ -437,7 +437,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') PG.kaguraReady();
   if (e.code === 'KeyN' && Player.hero === 'clyde') PG.addParries(); // Clyde's ladder: ten parries' worth (no Weight)
   if (e.code === 'KeyG') PG.addWeight();
-  if (e.code === 'F3' && DEV_HOST) { Game.moveDebug = !Game.moveDebug; e.preventDefault(); }
+  if (e.code === 'F3' && devTools()) { Game.moveDebug = !Game.moveDebug; e.preventDefault(); }
 });
 // the Lab's step on the simulation, once every script has run (they all run in one task: index.html's boot)
 if (typeof queueMicrotask === 'function') queueMicrotask(() => PG.hook()); else setTimeout(() => PG.hook(), 0);
