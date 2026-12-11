@@ -48,7 +48,8 @@ const Breakables = {
     if (!Settings.get('breakables')) return;
     const rnd = seededRand(1234); // the same props in the same places every time (and for both players in co-op)
     const spots = [];
-    if (World.layout === 'arena') for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + rnd() * 0.3, r = 8 + rnd() * 12; spots.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    if (World.layout === 'arena') { const S = World.HALF / 22; for (let i = 0; i < 34; i++) { const a = i / 34 * TAU + rnd() * 0.3, r = (5 + rnd() * 16) * S; spots.push([Math.cos(a) * r, Math.sin(a) * r]); } // (34 spread over the bigger roof since 2026-12-11; 14 within 20 m before)
+      for (let c = 0; c < 6; c++) { const a = rnd() * TAU, r = (8 + rnd() * 12) * S, cx = Math.cos(a) * r, cz = Math.sin(a) * r; for (let j = 0; j < 4; j++) spots.push([cx + (j % 2) * 1.7 - 0.85, cz + (j >> 1) * 1.7 - 0.85]); } } // (and six heaps of four: something to slam a body through)
     else if (World.layout && World.layout.kind === 'playground') for (const st of World.layout.stations) for (let i = 0; i < 7; i++) { const a = rnd() * TAU, r = 5 + rnd() * 8; spots.push([st.x + Math.cos(a) * r, st.z + Math.sin(a) * r, st.y]); }
     else for (const l of World.lanterns || []) for (let i = 0; i < 2; i++) { const a = rnd() * TAU, p = l.position; spots.push([p.x + Math.cos(a) * 2.5, p.z + Math.sin(a) * 2.5, p.y]); }
     const kinds = (World.layout && World.layout.props && World.layout.props.kinds) || ['crate', 'crate', 'pot', 'pot', 'vent', 'tiles', 'pillar']; // (a place may name its own: the Riggers' Yard's, js/plans/yard.js)

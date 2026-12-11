@@ -1446,6 +1446,7 @@ const TownLook = {
   // colours a panel can catch
   GROUND: {
     slate: ['#46546a', [1, 0, 0, 1], [0, 0, 0, 1]],
+    arena: ['#3a4150', [3, .12, .22, 2.2], [1, .04, .45, 1.6], '#e0884c', '#3a8fc8'], // the arcade's rooftop (the user, 2026-12-11: "Give it some texture some style and life"): roof panels, worn, cracked, puddled, the lanterns in the wet
     home: ['#4f463e', [1, 0, 0, 1], [0, 0, 0, 1]], // home by night: a warm dark slate the lamps' pools lift (the art lane, 2026-11-09)
     'home:day': ['#4c5a72', [1, 0, 0, 1], [0, 0, 0, 1]], // home by day: the grey morning's cold
     club: ['#4a4566', [1.2, .5, .08, 2.6], [1, 0, .9, .4], '#ff3fa0', '#2fd8e6'], // the dance floor: dark glossy panels catching the club's pink and teal
@@ -1468,7 +1469,7 @@ const TownLook = {
   // the first hour's places to the bar (HQ's reset, 2026-11-07; the user: "it's all looking very drafty", FB-1171; the bar: the opening shot,
   // light with a source, the brightest things small): per place, 0 to 1, the lift made by the lights (the ground darker away from them,
   // brighter in their pools, its average kept, never under ~15% where you walk) and the faint line kept only on top edges and silhouettes
-  ART: { chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1, roof: 1, works: 1, strip: 1, port: 1 },
+  ART: { arena: 1, chapel: 1, home: () => World.variant === 'day' ? 1 : 1.5, yard: 1, ring: 1, roof: 1, works: 1, strip: 1, port: 1 },
   gP: new THREE.Vector4(1, 0, 0, 1), gQ: new THREE.Vector4(0, 0, 0, 1), gA: new THREE.Color(0), gB: new THREE.Color(0), gId: '',
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
@@ -1546,7 +1547,7 @@ const TownLook = {
     this.floorK.value = clamp(Settings.get('townFloor') ?? 1, 0, 1.5) * on; const F = this.feet; let n = 0;
     // (the place's own ground, art and walls only in the town: Campaign.place keeps the campaign's last place, 'chapel' by default, so until
     // 2026-12-11 the arcade's rooftop drew the chapel square's warm grey stone and its light pools instead of its slate)
-    { const pl = TownStructure.active && typeof Campaign !== 'undefined' ? Campaign.place : '';
+    { const pl = TownStructure.active && typeof Campaign !== 'undefined' ? Campaign.place : World.layout === 'arena' ? 'arena' : '';
       const hv = this.GROUND[pl + ':' + World.variant] ? pl + ':' + World.variant : null, id = hv || (this.GROUND[pl] ? pl : 'slate');
       { const a = this.ART[pl]; this.art.value = (typeof a === 'function' ? a() : a || 0) * on; } // (a place's ART may read its hour: home's night pools deeper)
       { const wk = this.WALLK[pl + ':' + World.variant] ?? 1; if (wk !== this.wk) { this.wk = wk; this.wallC.copy(this.wall0).multiplyScalar(wk); } }

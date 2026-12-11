@@ -428,7 +428,7 @@ window.addEventListener('keydown', (e) => {
   if (lab && !e.repeat) { const kind = { KeyJ: 'swing', KeyU: 'heavy', KeyI: 'flurry' }[e.code]; if (kind) { PG.triggerDummy(kind); e.preventDefault(); return; } } // drills: a blow now (the Lab, flag-free)
   if (Game.mode === 'playground' && /^Digit[0-9]$/.test(e.code)) { const k = +e.code[5] === 0 ? 9 : +e.code[5] - 1; Game.startPlayground(k); e.preventDefault(); } // co-op: only you go (net.js)
   if (e.code === 'KeyT') PG.again(); // anywhere: whatever you summoned last
-  if (e.code === 'KeyV') Player.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); // V: play as Vee (the blade) or Clyde (the gun), CS-005
+  // (V, play as Vee or Clyde (CS-005), is the swap action's since 2026-12-11: Player.soloSwap, heroes.js, so it works on the arcade too and on a pad)
   if (e.code === 'KeyH') Dojo.clear();
   if (Game.mode === 'playground' && Game.pgStation === 9) { // the dojo's old keys (U and I are the Lab's drills now: gunner and caster from TAB)
     const who = { KeyY: 'brute', KeyO: 'dancer', KeyP: 'duelist', KeyK: 'herald' }[e.code];

@@ -2,7 +2,7 @@
 'use strict';
 
 const World = {
-  HALF: 22,            // arena half-extent (metres)
+  HALF: 30,            // arena half-extent (metres; 22 until 2026-12-11, the user: "it's a little small with not enough things for destruction")
   boxes: [],           // solid AABBs {x0,x1,y0,y1,z0,z1}; a ward sets `off` once its room is cleared
   ramps: [],           // slopes: walkable, slidable, solid underneath (see ramp())
   pads: [],            // launch pads {x,y,z,r,h}: the playground's way of throwing you skyward
@@ -104,7 +104,10 @@ const World = {
     // render's 197 draws, about 0.8 ms of its CPU, twice over by a lantern with TownShade's pass): each one a slot Destruct holds in place of
     // a mesh, its only use of one being .visible (a split hides it, a fight's reset shows it), hidden as a zero scale
     const inst = {}, ib = (k, x, y, z, w, h, d, ry = 0) => { const l = inst[k] || (inst[k] = []), sl = this.slot(l.length); l.push([x, y, z, w, h, d, ry, sl]); return sl; };
-    ub('pave', 0, -0.1, 0, H * 2 + 6, 0.2, H * 2 + 6);
+    // the roof itself, marked as ground (townHide 16, as TownLook.floor marks a town's floors): until 2026-12-11 it had no mark, so the night
+    // look (js/webgpu/townlook.js) drew it as a wall, one flat lift of the walls' grey, never its slabs, wear, puddles and the lanterns in the
+    // wet (the user, 2026-12-11: "The arcade stage looks weirdly gray")
+    { const g = unit.clone(); g.setAttribute('townHide', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(16), 1)); ub('pave', 0, -0.1, 0, H * 2 + 6, 0.2, H * 2 + 6).geometry = g; }
     for (let i = -H + 4; i < H; i += 8) for (const [x, z, w, d] of [[i, 0, 0.04, H * 2], [0, i, H * 2, 0.04]]) ib('stone', x, 0.006, z, w, 0.012, d); // (the roof's seams: scale on the floor in its own edges)
     // the parapet in segments of about 2 m, each registered like a structure (CS-239: collision, a thrown body's splat and crater, the break,
     // whole again each fight, co-op; the run-off clamp still keeps everyone on the roof)
@@ -115,13 +118,18 @@ const World = {
     // a marker on every post: a dark cap, a point of light on it, the drop's edge a dotted line round the roof (HQ: "the parapet's edge
     // clear when you're near a drop"; the pale cube there was a flat lit box, and "tiny, very bright highlights")
     for (let i = -H; i <= H; i += 4) for (const [x, z] of [[i, -H - 0.4], [i, H + 0.4], [-H - 0.4, i], [H + 0.4, i]]) { ib('metal', x, 1.1, z, 0.25, 2.2, 0.25); ib('dark', x, 2.24, z, 0.34, 0.08, 0.34); ib('amber', x, 2.31, z, 0.05, 0.05, 0.05); }
-    for (const d of [{ x: -9, z: -6, w: 5, d: 5, h: 2.4 }, { x: 10, z: 5, w: 6, d: 4, h: 3.2 }, { x: 4, z: -14, w: 8, d: 3, h: 1.6 }, { x: -12, z: 12, w: 4, d: 4, h: 4.2 }, { x: 14, z: -12, w: 3.5, d: 3.5, h: 5.2 }]) {
+    // the structures: the first five where they were, spread with the roof (S, its growth since 22 m), and the 2026-12-11 roof's more: low
+    // walls to fight round and through, a bigger block, all of them breaking as before (Destruct)
+    const S = H / 22;
+    for (const d of [{ x: -9 * S, z: -6 * S, w: 5, d: 5, h: 2.4 }, { x: 10 * S, z: 5 * S, w: 6, d: 4, h: 3.2 }, { x: 4 * S, z: -14 * S, w: 8, d: 3, h: 1.6 }, { x: -12 * S, z: 12 * S, w: 4, d: 4, h: 4.2 }, { x: 14 * S, z: -12 * S, w: 3.5, d: 3.5, h: 5.2 },
+      { x: -20, z: -20, w: 6, d: 0.7, h: 1.2 }, { x: 21, z: 18, w: 0.7, d: 7, h: 1.2 }, { x: -3, z: 20, w: 7, d: 0.7, h: 1.2 }, { x: 23, z: -3, w: 0.7, d: 5, h: 1.2 }, { x: -24, z: 2, w: 0.7, d: 6, h: 1.2 },
+      { x: -5, z: 16, w: 3, d: 3, h: 2 }, { x: -6, z: -22, w: 3, d: 3, h: 2.8 }, { x: 19, z: 25, w: 5, d: 3, h: 3.6 }]) {
       const body = ib('dark', d.x, d.h / 2, d.z, d.w, d.h, d.d), top = ib('metal', d.x, d.h - 0.08, d.z, d.w + 0.2, 0.16, d.d + 0.2);
       Destruct.register(this.box({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 }), [body, top], mat('dark'), 'wall');
     }
     // the lanterns where they were, each a real light (TownArt.lights: the town shader's practicals) with its cone, and cables between them
     const poolMat = TownArt.palette.pool.clone(); poolMat.color.set('#e0884c'); poolMat.opacity = 1; const lanG = new THREE.SphereGeometry(0.09, 10, 8), pools = [];
-    const posts = []; for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, r = 16 + (i % 3) * 3, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const posts = []; for (let i = 0, N = Math.round(10 * H / 22); i < N; i++) { const a = (i / N) * TAU, r = (16 + (i % 3) * 3) * H / 22, x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (this.boxes.some((b) => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue;
       const post = ub(TownArt.material('metal'), x, 1.7, z, 0.18, 3.4, 0.18), lan = new THREE.Mesh(lanG, mat('amber')); lan.position.set(x, 3.0, z); G.add(lan); ib('dark', x, 3.14, z, 0.36, 0.06, 0.36); // (a small bright point under a dark shade: at 0.22 m it bloomed into a halo, HQ)
       this.lanterns.push(lan); this.fades.push({ post, lan, x, z, y0: 0, y1: 3.4, a: 1 });
@@ -130,16 +138,17 @@ const World = {
     for (let i = 0; i < posts.length; i++) { const [ax, az] = posts[i], [bx, bz] = posts[(i + 1) % posts.length], L = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az); ib('dark', (ax + bx) / 2, 3.25, (az + bz) / 2, 0.03, 0.03, L, ry); }
     // a rooftop's things, along the parapet only (the fight keeps its floor): air units, a water tank on its legs, the stair's shed, vents
     const fans = [], vents = [];
-    for (const [x, z, k] of [[-H + 1.6, -15, 0], [-H + 1.6, 3, 0], [H - 1.6, 18, 0], [H - 2.5, -H + 2.5, 1], [-H + 2.2, H - 2.2, 2], [6, H - 1.4, 3], [-16, -H + 1.4, 3], [H - 1.4, -2, 0]]) {
-      if (k === 0) { ib('dark', x, 0.7, z, 1.6, 1.4, 2.2); this.box({ x0: x - 0.8, x1: x + 0.8, y0: 0, y1: 1.4, z0: z - 1.1, z1: z + 1.1 }); fans.push([x, 1.43, z]); }
-      if (k === 1) { for (const sx of [-0.9, 0.9]) for (const sz of [-0.9, 0.9]) ib('dark', x + sx, 1.2, z + sz, 0.14, 2.4, 0.14); const t = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 2.2, 20), mat('dark')); t.position.set(x, 3.5, z); G.add(t); this.box({ x0: x - 1.1, x1: x + 1.1, y0: 0, y1: 4.6, z0: z - 1.1, z1: z + 1.1 }); }
-      if (k === 2) { ib('dark', x, 1.4, z, 2.6, 2.8, 2.6); this.box({ x0: x - 1.3, x1: x + 1.3, y0: 0, y1: 2.8, z0: z - 1.3, z1: z + 1.3 }); ib('amber', x + 1.31, 2.3, z - 0.6, 0.04, 0.12, 0.5); TownArt.lights.push({ x: x + 2, y: 2.2, z: z - 0.6, r: 4, color: '#ffc47a', parent: { alive: true } }); }
+    for (const [x, z, k] of [[-H + 1.6, -15, 0], [-H + 1.6, 3, 0], [H - 1.6, 18, 0], [H - 2.5, -H + 2.5, 1], [-H + 2.2, H - 2.2, 2], [6, H - 1.4, 3], [-16, -H + 1.4, 3], [H - 1.4, -2, 0],
+      [-H + 1.6, 16, 0], [12, -H + 1.6, 0], [-8, H - 1.6, 0], [H - 1.6, 8, 0], [H - 2.5, H - 2.5, 1], [-H + 2.5, -H + 2.5, 1], [20, H - 1.4, 3], [H - 1.4, -18, 3]]) {
+      if (k === 0) { const u = ib('dark', x, 0.7, z, 1.6, 1.4, 2.2), f = ib('metal', x, 1.43, z, 1.1, 0.06, 1.1); Destruct.register(this.box({ x0: x - 0.8, x1: x + 0.8, y0: 0, y1: 1.4, z0: z - 1.1, z1: z + 1.1 }), [u, f], mat('dark'), 'wall'); } // (the air units break since 2026-12-11, their fan with them)
+      if (k === 1) { const legs = []; for (const sx of [-0.9, 0.9]) for (const sz of [-0.9, 0.9]) legs.push(ib('dark', x + sx, 1.2, z + sz, 0.14, 2.4, 0.14)); const t = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 2.2, 20), mat('dark')); t.position.set(x, 3.5, z); G.add(t); Destruct.register(this.box({ x0: x - 1.1, x1: x + 1.1, y0: 0, y1: 4.6, z0: z - 1.1, z1: z + 1.1 }), [...legs, t], mat('dark'), 'wall'); }
+      if (k === 2) { const s = ib('dark', x, 1.4, z, 2.6, 2.8, 2.6), l = ib('amber', x + 1.31, 2.3, z - 0.6, 0.04, 0.12, 0.5); Destruct.register(this.box({ x0: x - 1.3, x1: x + 1.3, y0: 0, y1: 2.8, z0: z - 1.3, z1: z + 1.3 }), [s, l], mat('dark'), 'wall'); TownArt.lights.push({ x: x + 2, y: 2.2, z: z - 0.6, r: 4, color: '#ffc47a', parent: { alive: true } }); }
       if (k === 3) for (let j = 0; j < 3; j++) vents.push([x + j * 0.7, 0.55, z]);
     }
     const many = (geo, m, list, ro = 0) => { const im = new THREE.InstancedMesh(geo, m, list.length), Mx = new THREE.Matrix4(); list.forEach((p, i) => im.setMatrixAt(i, p.length === 2 ? Mx.makeRotationX(-Math.PI / 2).setPosition(p[0], 0.03, p[1]) : Mx.makeTranslation(p[0], p[1], p[2]))); im.frustumCulled = false; im.renderOrder = ro; G.add(im); };
-    many(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 16), mat('metal'), fans); many(new THREE.CylinderGeometry(0.18, 0.18, 1.1, 10), mat('metal'), vents); many(new THREE.PlaneGeometry(9, 9), poolMat, pools, 1);
+    many(new THREE.CylinderGeometry(0.18, 0.18, 1.1, 10), mat('metal'), vents); many(new THREE.PlaneGeometry(9, 9), poolMat, pools, 1);
     // the city round it, a dark skyline (its own lit windows), and the dusk band: low on the horizon, the black kept above it
-    this.city(G, (x, z) => Math.hypot(x, z) > 34, 0, 0, 240);
+    this.city(G, (x, z) => Math.hypot(x, z) > H * 1.55, 0, 0, 240); // (clear of the roof's corners at any size: 34 at 22 m)
     // the dusk band: the old dusk kept low, amber at the horizon into purple, about a tenth of the frame high behind the skyline (the city its
     // silhouettes, fogged to black against it), black above (HQ: "a low band of the old dusk (purple into amber) behind the skyline")
     { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 128, 0, 0);

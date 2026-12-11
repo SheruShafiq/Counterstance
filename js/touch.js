@@ -468,7 +468,7 @@ const Touch = {
     { // the other hero, a tap away where the keyboard's V works (the Playground)
       const w = document.createElement('div'); w.className = 'sm swap'; w.setAttribute('aria-label', 'Swap hero'); const other = this.hero === 'Clyde' ? 'vee' : 'clyde', op = typeof IMP !== 'undefined' && IMP[other];
       w.innerHTML = `${TROUND}<b>${other === 'vee' ? 'V' : 'C'}</b><svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.swap}</svg>`; if (op) w.style.setProperty('--other', op.main);
-      w.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); w.classList.add('on'); this.buzz(10); if (Game.state === 'play' && typeof PG !== 'undefined' && PG.active) Player.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); });
+      w.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); w.classList.add('on'); this.buzz(10); Player.soloSwap(); });
       w.addEventListener('pointerup', () => w.classList.remove('on')); el.appendChild(w); this.swapEl = w; }
     { const s = document.createElement('div'); s.className = 'sm'; s.style.cssText = 'left:auto;right:calc(env(safe-area-inset-right, 0px) + 14px);top:calc(env(safe-area-inset-top, 0px) + 14px);display:none'; s.innerHTML = `${TROUND}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.skip}</svg>`; s.setAttribute('aria-label', 'Skip');
       s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (typeof Prologue !== 'undefined' && Prologue.live && Game.state === 'cutscene') Prologue.skip(); }); el.appendChild(s); this.skipEl = s; } // the prologue's memories skip on Escape: a phone has none (2026-10-13)
@@ -596,7 +596,7 @@ const Touch = {
     const P = Player;
     if (this.skipEl) { const sk = Game.state === 'cutscene' && typeof Prologue !== 'undefined' && Prologue.live ? 'grid' : 'none'; if (this.skipEl.style.display !== sk) this.skipEl.style.display = sk; }
     if (Game.state === 'play') this.assistTraversal(P, dt);
-    if (this.swapEl) { const sw = typeof PG !== 'undefined' && PG.active && !Net.connected ? 'grid' : 'none'; if (this.swapEl.style.display !== sw) { this.swapEl.style.display = sw; this.swapShownT = 0; this.swapFit = true; } // (V's rule: the Playground, solo)
+    if (this.swapEl) { const sw = ((typeof PG !== 'undefined' && PG.active) || Game.mode === 'arcade') && !Net.connected && !Bot.on ? 'grid' : 'none'; if (this.swapEl.style.display !== sw) { this.swapEl.style.display = sw; this.swapShownT = 0; this.swapFit = true; } // (V's rule: the Playground, solo)
       if (sw === 'grid' && (this.swapShownT += dt) > 1 && this.swapShownT - dt <= 1) PG.prepSwap(); }
     if (this.sumEl) { const sm = typeof PG !== 'undefined' && PG.active ? 'grid' : 'none'; if (this.sumEl.style.display !== sm) this.sumEl.style.display = sm; } // the other hero ready a second in, so the swap is near instant (playground.js)
     if (this.fitT && live && !this.editing) { this.fitT = false; this.fitButtons(); this.fitSwap(); } // (measured, so only while drawn)

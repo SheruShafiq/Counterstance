@@ -41,6 +41,15 @@ function heroPicks() { const ks = Object.keys(HEROES); return ks.filter((id) => 
 function heroDef(h) { const d = HEROES[h] || HEROES.vee; return d.id === 'clyde' && HEROES.clydeHeavy ? HEROES.clydeHeavy : d; }
 Object.defineProperty(Player, 'def', { get() { return heroDef(this.hero); }, configurable: true });
 // Take up a hero (V in the Playground, the title's hero row): the one put down lets go of whatever it held.
+// The solo hot swap (the user, 2026-12-11: "Shared health and everything but hot swappable Vee and Clyde with "V" unless CO OP"): alone in
+// the arcade or the Playground, V puts down one hero and takes up the other where you stand, mid-fight; one body's health (Player.hp,
+// which setHero never touches), one Weight, one streak. In co-op each player is one hero, so V there is the partner swap or nothing (bot.js).
+Player.soloSwap = function () {
+  if (Net.connected || Bot.on || Game.state !== 'play' || !(Game.mode === 'arcade' || (typeof PG !== 'undefined' && PG.active))) return false;
+  if (typeof ClubSlice !== 'undefined' && ClubSlice.on) return false; // (the club slice's V is its Switch)
+  if (['dead', 'ride', 'release', 'gather'].includes(this.state)) return false;
+  const ids = heroPicks(); this.setHero(ids[(ids.indexOf(this.def.id) + 1) % ids.length]); return true;
+};
 Player.setHero = function (h, quiet = false) {
   const was = this.def, now = heroDef(h);
   if (was !== now && was.leave) was.leave(this);
