@@ -308,7 +308,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   },
   // notifications (Weight lost, a charge broken, need more Weight): they slide in on the right, glitch in, and go
   iNotes(ctx, W, H, s) {
-    const pal = this.pal(); this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.18)), out = clamp01(2 - n.t), x = W - 34 * s + (1 - inK) * 120 * s, y = H * 0.42 + i * 30 * s; ctx.save(); ctx.globalAlpha = out * inK; ctx.font = `700 ${12 * s}px ${RJ}`; const w = ctx.measureText(n.text).width + 24 * s; this.iFrame(ctx, x - w, y - 12 * s, w, 22 * s, s, n.color === COL.red ? '#ff4f7a' : pal.main); ctx.textBaseline = 'middle'; const gl = n.t < 0.12 ? (Math.random() - 0.5) * 8 * s : 0; this.iText(ctx, n.text, x - 12 * s + gl, y - 1 * s, `700 ${12 * s}px ${RJ}`, n.color === COL.red ? '#ff6a8a' : pal.text, 'right', W); ctx.restore(); });
+    const pal = this.pal(); this.notes.forEach((n, i) => { const inK = Ease.outCubic(clamp01(n.t / 0.18)), out = clamp01(n.end ? (n.end - n.t) * 5 : 2 - n.t), x = W - 34 * s + (1 - inK) * 120 * s, y = H * 0.42 + i * 30 * s; ctx.save(); ctx.globalAlpha = out * inK; ctx.font = `700 ${12 * s}px ${RJ}`; const w = ctx.measureText(n.text).width + 24 * s; this.iFrame(ctx, x - w, y - 12 * s, w, 22 * s, s, n.color === COL.red ? '#ff4f7a' : pal.main); ctx.textBaseline = 'middle'; const gl = n.t < 0.12 ? (Math.random() - 0.5) * 8 * s : 0; this.iText(ctx, n.text, x - 12 * s + gl, y - 1 * s, `700 ${12 * s}px ${RJ}`, n.color === COL.red ? '#ff6a8a' : pal.text, 'right', W); ctx.restore(); });
   },
   // the wave banner: two rules shoot out, the words land split and settle
   iBanner(ctx, b, W, H, s) {

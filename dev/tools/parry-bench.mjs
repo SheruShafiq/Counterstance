@@ -14,8 +14,9 @@ if (SOFTWARE) throw Error('A hardware adapter is required');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i < 0 ? d : argv[i + 1]; };
 const WHAT = (argv.find((a, i) => !a.startsWith('--') && !(i && argv[i - 1].startsWith('--'))) || 'speed,input,film').split(',');
 const OUT = path.resolve(ROOT, opt('--out', path.join('scratch', 'parry_bench'))), FILM = path.join(OUT, opt('--film', 'film')); // (--film film2: a later pass's films beside the first's)
-const FILMS = process.env.FILMS ? new RegExp(process.env.FILMS) : null, want = (n) => !FILMS || FILMS.test(n); // (FILMS=<regex>: only the films whose names match) fs.mkdirSync(FILM, { recursive: true });
-const MINE = ['js/variant.js', 'js/combat.js', 'js/player.js', 'js/movement.js', 'js/deflect.js', 'js/veemove.js', 'js/vee.js', 'js/enemies.js', 'js/audio.js', 'js/playground.js', 'js/fx.js', 'js/webgpu/screen.js', 'js/render.js'];
+const FILMS = process.env.FILMS ? new RegExp(process.env.FILMS) : null, want = (n) => !FILMS || FILMS.test(n); // (FILMS=<regex>: only the films whose names match)
+fs.mkdirSync(FILM, { recursive: true });
+const MINE = ['js/variant.js', 'js/combat.js', 'js/player.js', 'js/movement.js', 'js/deflect.js', 'js/veemove.js', 'js/vee.js', 'js/enemies.js', 'js/audio.js', 'js/playground.js', 'js/fx.js', 'js/webgpu/screen.js', 'js/render.js', 'js/input.js', 'js/report.js', 'js/hud.js', 'js/hudimplant.js'];
 const W = 960, H = 540;
 const ff = (args) => new Promise((res) => { const p = spawn('ffmpeg', ['-y', '-loglevel', 'error', ...args]); p.on('close', res); });
 const run = await open({ path: '/#playground/1', w: W, h: H, gpu: true, wait: false, seed: 77 });
@@ -219,6 +220,66 @@ try {
     });
     fs.writeFileSync(path.join(OUT, 'input.json'), JSON.stringify(R_, null, 1));
     for (const [k, v] of Object.entries(R_)) { const { log, ...rest } = v; console.log(k.padEnd(10), JSON.stringify(rest)); }
+  }
+
+  // ── pass 3 (the Tuning rows, the re-timed cross, the line): real presses against the cross at given times from each contact (a press lands
+  // on the last step at or before its time, so it's never later than asked), what each blow did, the line she was shown, and the hold of
+  // hits 2 and 3 measured on the duelist's own blade tip ──
+  if (WHAT.includes('input3')) {
+    const R_ = await page.evaluate(() => {
+      const out = {}, fwd = () => [Math.sin(Player.yaw), Math.cos(Player.yaw)];
+      const duel = () => { const [fx, fz] = fwd(); const e = Enemies.spawn('duelist', Player.x + fx * 2.2, Player.z + fz * 2.2, { spawn: 'walk' }); e.y = Player.y; e.vy = 0; e.toIdle(); e.cooldown = 99; e.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); return e; };
+      const log = []; const wrap = (k) => { const o = Combat[k]; Combat[k] = function (s, ...a) { log.push({ k, at: Time.real }); return o.call(this, s, ...a); }; return () => { Combat[k] = o; }; };
+      // offs: per hit, seconds from its contact, or a list of them (null: no press); every: also a press every this many seconds from the
+      // attack's start; the contacts are read where the duelist resolves each blow
+      const run = (atk, offs, every) => {
+        PB.setup(9, true); const e = duel(); for (let i = 0; i < 10; i++) PB.step(); { const [fx, fz] = fwd(); e.x = Player.x + fx * 2.2; e.z = Player.z + fz * 2.2; e.vx = e.vz = 0; e.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); }
+        log.length = 0; const un = [wrap('parry'), wrap('hit')], notes = [], presses = [], contacts = [], seen = new Set(); const hp0 = Player.hp, r0 = e.resolveHit, at = []; e.resolveHit = function (...a) { contacts.push(Time.real); at.push({ dist: +Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(2), her: Player.state }); return r0.apply(this, a); };
+        const def = BENCH[atk]; e.startMelee(def); e.atk.locked = true; const want = []; const after = []; def.hits.forEach((h, i) => { for (const o of [].concat(offs[i] ?? [])) if (typeof o === 'object') after.push({ hit: i, f: o.f }); else want.push({ hit: i, T: h.t + o }); }); // ({ f }: f frames after the contact)
+        let t0 = Time.real, nextMash = 0;
+        for (let f = 0; f < Math.ceil((def.end + 0.4) * 60); f++) {
+          let press = false;
+          if (e.atk) for (const w of want) if (!w.done && e.atk.t + 2 / 60 > w.T + 1e-6) { w.done = true; press = true; presses.push({ hit: w.hit, at: Time.real + 1 / 60 }); }
+          if (every && Time.real + 1 / 60 - t0 >= nextMash - 1e-6 && Time.real - t0 < def.end) { press = true; presses.push({ mash: true, at: Time.real + 1 / 60 }); nextMash += every; }
+          for (const w of after) if (!w.done && contacts.length > w.hit && Math.round((Time.real + 1 / 60 - contacts[w.hit]) * 60) >= w.f) { w.done = true; press = true; presses.push({ hit: w.hit, at: Time.real + 1 / 60 }); }
+          if (press) Input.press('parry');
+          PB.step();
+          for (const n of HUD.notes) if (n.bench && !seen.has(n)) { seen.add(n); notes.push({ at: +(Time.real - (contacts[0] ?? Time.real)).toFixed(3), text: n.text }); }
+        }
+        un.forEach((u) => u()); e.resolveHit = r0;
+        const hits = def.hits.map((h, i) => { const c = contacts[i], nx = contacts[i + 1] ?? 1e9, pr = presses.filter((p) => p.hit === i).map((p) => Math.round((p.at - c) * 1000));
+          const ev = c == null ? null : log.find((q) => q.at >= c - 1e-6 && q.at < c + 0.25 && q.at < nx); return { hit: i + 1, ...at[i], pressMsFromContact: pr.length ? pr : null, result: ev ? (ev.k === 'parry' ? 'deflected' : 'taken') : 'none' }; });
+        return { atk, gapsMs: contacts.slice(1).map((c, i) => +((c - contacts[i]) * 1000).toFixed(1)), hits, hpLost: hp0 - Player.hp, notes, mashPresses: presses.filter((p) => p.mash).length };
+      };
+      const T = Tune.get.bind(Tune), d = { early: T('benchEarly'), late: T('benchLate'), lockout: T('benchLockout'), pace: T('benchPace') }; out.defaults = d;
+      const mid = -((d.early - d.late) / 2) / 1000; // (the middle of [-early, +late])
+      out.mid = run('cross', [mid, mid, mid]);
+      out.snowball = run('cross', [mid, -(d.early + 150) / 1000, mid]);
+      out.late67 = run('cross', [{ f: 4 }, { f: 4 }, { f: 4 }]); out.late83 = run('cross', [{ f: 5 }, { f: 5 }, { f: 5 }]); out.late100 = run('cross', [{ f: 6 }, null, null]); // (presses 4 and 5 frames after each contact: 67 and 83 ms)
+      out.doubleTap = run('cross', [[mid - 0.03, mid + 0.03], [mid - 0.03, mid + 0.03], [mid - 0.03, mid + 0.03]]); // (two presses 60 ms apart inside each window)
+      out.mash150 = run('cross', [], 0.15); // (a press every 150 ms from the attack's start to its end)
+      // five crosses, every blow deflected: the contact-to-contact gaps
+      out.repeat = []; for (let k = 0; k < 5; k++) out.repeat.push(run('cross', [mid, mid, mid]).gapsMs); out.repeatTaken = run('cross', []).gapsMs; // (and one with every blow taken)
+      // the lockout: a press at nothing, a press 100 ms after the whiff, then one every 60 ms for 300 ms: each starts it over; it ends one lockout after the last
+      { PB.setup(9, true); const e = duel(); Input.press('parry'); let whiffAt = null, f = 0, endAt = null, last = null; const presses = [];
+        for (; f < 120 && whiffAt == null; f++) { PB.step(); if (Player.rust > 0) whiffAt = Player.rustAt; }
+        const rel = () => +(Time.real - whiffAt).toFixed(3), first = +Player.rust.toFixed(3); let next = whiffAt + 0.1;
+        for (; f < 300 && endAt == null; f++) { let pr = null; if (Time.real >= next - 1e-6 && Time.real - whiffAt < 0.4) { pr = { at: rel(), before: +Player.rust.toFixed(3) }; Input.press('parry'); next += 0.06; }
+          PB.step(); if (pr) { pr.after = +Player.rust.toFixed(3); presses.push(pr); last = pr.at; } if (Player.rust <= 0 && Player.parryWin <= 0) endAt = rel(); }
+        out.lockout = { lockout: d.lockout / 1000, firstLock: first, presses, lastPressAt: last, endedS: endAt, expectEnd: +(last + d.lockout / 1000).toFixed(3) };
+        e.alive = false; }
+      // a slider moves the result: the overhead pressed 100 ms before contact with the clean window at 130 ms, then at 60 ms
+      out.slider = { at130: run('overhead', [-0.1]).hits[0] }; Tune.set('benchEarly', 60); out.slider.at60 = run('overhead', [-0.1]).hits[0]; Tune.set('benchEarly', d.early);
+      // the pace slider: the cross's contacts at 0.6 and 2 (the release never stretched)
+      out.pace = {}; for (const p of [0.6, 2]) { Tune.set('benchPace', p); const c = BENCH.cross; out.pace[p] = { contacts: c.hits.map((h) => +h.t.toFixed(3)), rel: c.hits.map((h) => h.rel), holdMs: c.hits.map((h) => h.hold ? Math.round((h.hold[1] - h.hold[0]) * 1000) : null) }; } Tune.set('benchPace', d.pace);
+      // the hold of hits 2 and 3 on the blade tip: frames from the apex key to the release where the tip moves under 0.6 m/s
+      { PB.setup(9, true); const e = duel(); const def = BENCH.cross; e.startMelee(def); e.atk.locked = true; const tr = []; let prev = null;
+        for (let f = 0; f < Math.ceil(def.end * 60); f++) { PB.step(); if (!e.atk) break; const t = e.J.tip, p = [t.x - e.x, t.y, t.z - e.z]; tr.push({ t: e.atk.t, v: prev ? Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]) * 60 : 0 }); prev = p; }
+        out.hold = def.hits.slice(1).map((h, i) => { const [a, b] = h.hold, fr = tr.filter((q) => q.t > a + 1e-6 && q.t <= b + 1e-6); return { hit: i + 2, holdMs: Math.round((b - a) * 1000), framesAt60: fr.length, stillFrames: fr.filter((q) => q.v < 0.6).length, maxTipMps: +Math.max(...fr.map((q) => q.v)).toFixed(2) }; }); }
+      return out;
+    });
+    fs.writeFileSync(path.join(OUT, 'input3.json'), JSON.stringify(R_, null, 1));
+    for (const [k, v] of Object.entries(R_)) console.log(k.padEnd(10), JSON.stringify(v));
   }
 
   // ── pose: her deflect at a sprint seen close from three cameras (front three-quarter, side, above-behind), frames 0..10 after the blow,

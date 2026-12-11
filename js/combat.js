@@ -20,9 +20,17 @@ const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND =
 // the late grace, and the speakers' measured delay on top (Settings → Audio → Audio delay, latency.js: a parry pressed late to a blow heard
 // late still counts; 0 by default, so nothing changes until a player measures it; CS-055, HQ 2026-10-29)
 const parryGrace = () => (benchParry() ? BENCH_PARRY.late : PARRY_GRACE * Tune.get('parryWindow')) + (Settings.get('audioLag') || 0) / 1000;
-// The parry bench (Variant 'parry' B, 2026-12-11): one press, one blow. A clean window 100 ms before contact and 33 ms after; a press that
-// catches nothing locks the parry out 280 ms, a press inside the lockout sets it back to 200 ms left, never past 380 ms from the whiff
-const BENCH_PARRY = { early: 0.1, late: 0.033, rust: 0.28, rerust: 0.2, rustCap: 0.38 };
+// The parry bench (Variant 'parry' B, 2026-12-11): one press, one blow. Its numbers are the Playground's Tuning rows (Bench parry; pass 3):
+// a clean window before contact (130 ms) and a grace after it (70 ms); a press that catches nothing locks the parry out (220 ms from the
+// window's close), and a press inside the lockout starts it over at the full value, uncapped: mashing never opens a window
+const BENCH_PARRY = {
+  get early() { return Tune.get('benchEarly') / 1000; }, get late() { return Tune.get('benchLate') / 1000; }, get rust() { return Tune.get('benchLockout') / 1000; },
+};
+// what the last press did, one short line for 0.9 s at Station 10 under Bench (pass 3: the HUD's notes, the right-hand panel; one at a time)
+const benchCall = (text, color = '#e8e0d8') => {
+  if (!(benchParry() && Game.mode === 'playground' && Game.pgStation === 9) || typeof HUD === 'undefined') return;
+  HUD.notes = HUD.notes.filter((n) => !n.bench); HUD.notes.push({ text, t: 0, end: 0.9, color, bench: true });
+};
 // The sky is kinder than a sword (the user, 2026-09-26: hazards were "pretty much impossible to parry"):
 // against a hazard, a press up to 0.45 s early or 0.3 s late still answers it.
 const HAZARD_EARLY = 0.45, HAZARD_GRACE = 0.3;
@@ -110,7 +118,7 @@ const Combat = {
     const bench = benchParry(); // (the bench: no Wall, no chain, no dodge, no dash: only the press answers)
     if (!bench && this.flow.active && !charging) { this.autoParry(s); return 'auto'; }
     if (!bench && Time.game <= this.chainUntil && this.chainable(s) && !charging) { this.autoParry(s); return 'auto'; }
-    if (P.parryActive()) { this.parry(s); return 'parry'; }
+    if (P.parryActive()) { if (bench && !s.hazard) benchCall(`CLEAN · ${Math.round((Time.real - (P.parryPressAt ?? Time.real)) * 1000)} MS EARLY`, '#9fe8ff'); this.parry(s); return 'parry'; }
     if (s.teach && ParryTeach.wide(s) && Time.real - (P.parryPressAt ?? -9) < PT.EARLY && P.state !== 'dead') { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // co-op's teach: pressed early, still a read (parryteach.js)
     if (!bench && P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
     if (!bench && P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
@@ -129,7 +137,7 @@ const Combat = {
     if (P.parryActive() || Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { /* pressed early on the way down: a read, as for the sky's hazards (its whiff's rust forgiven) */ P.caught = false; P.rust = 0; P.parryWin = Math.max(P.parryWin, 0.02); this.parry(s); return true; }
     this.pending.push({ s, t: parryGrace(), miss }); return false;
   },
-  onParryOpened() { if (!this.pending.length) return; if (benchParry()) { const p = this.pending.shift(); p.s.lateBy = parryGrace() - p.t; if (p.s.proj) p.s.proj.held = false; this.parry(p.s); return; } /* (the bench: the earliest blow only) */ const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = parryGrace() - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
+  onParryOpened() { if (!this.pending.length) return; if (benchParry()) { const p = this.pending.shift(); p.s.lateBy = parryGrace() - p.t; if (!p.s.hazard && !p.miss) benchCall(`CLEAN · ${Math.round(p.s.lateBy * 1000)} MS LATE`, '#9fe8ff'); if (p.s.proj) p.s.proj.held = false; this.parry(p.s); return; } /* (the bench: the earliest blow only) */ const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = parryGrace() - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
   // the same grace as the parry: a dash pressed a hair after contact still reads it
   onDodgeOpened() { if (!this.pending.length || benchParry()) return; const list = this.pending.splice(0); for (const p of list) { if (p.miss) { this.pending.push(p); continue; } /* the ground can't be dodged */ if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
   dodge(s) {
@@ -148,6 +156,10 @@ const Combat = {
       if (P.state === 'dead') { s.onHit && s.onHit(true); continue; }
       if (p.miss) { p.miss(); continue; } // the ground, unanswered: the fall as it always was
       const b = s.barrage && this.barrages.get(s.barrage); if (b) b.reached++;
+      if (benchParry() && !s.hazard) { // (the bench: the blow landed; when it met the press, said once: pass 3)
+        const at = Time.real - (parryGrace() - p.t), since = at - (P.parryPressAt ?? -9); this.benchLanded = { at };
+        if (!P.caught && since > BENCH_PARRY.early && since < 0.8 && (P.lockedAt ?? -9) < (P.parryPressAt ?? -9)) benchCall(`EARLY BY ${Math.round((since - BENCH_PARRY.early) * 1000)} MS`, '#ffcf5a');
+      }
       if (P.guarding && P.state !== 'gather' && s.pierce) { FX.text(P.x, P.y + 2.3, P.z, 'GUARD PIERCED', { size: 16, color: COL.red, life: 0.8, pop: 1.4 }); this.hit(s); } // parry-only (GDD 4.4)
       else if (P.guarding && P.state !== 'gather') this.block(s);
       else if (P.iframes > 0 && P.state !== 'gather') { s.onAbsorb ? s.onAbsorb() : s.onHit && s.onHit(true); }
@@ -276,7 +288,7 @@ const Combat = {
     const P = Player, H = HITS.hurt, C = H.camera; // (its answers: the per-hit table, hits.js)
     P.takeHit(s);
     if (s.onHit) s.onHit(false);
-    Time.freeze(H.freeze); Time.slowmo(...H.slow);
+    if (benchParry()) { if (s.src && s.src.freezeFor) s.src.freezeFor(0.06); } else { Time.freeze(H.freeze); Time.slowmo(...H.slow); } // (the bench, pass 3: the world never stops for a blow that lands either, only its blade; the string keeps its rhythm)
     FX.redFlash = H.light.red; FX.chroma = Math.max(FX.chroma, H.light.chroma); FX.floodTo(...H.light.flood); Touch.haptic(H.haptic);
     { const bx = P.x - s.fx, bz = P.z - s.fz, L = Math.hypot(bx, bz) || 1, r = Cam.right(_v1), lat = (bx * r.x + bz * r.z) / L;
       Cam.addTrauma(C.trauma); Cam.kickDir(bx / L, 0, bz / L, C.kick); Cam.tilt(-Math.sign(lat || 1) * C.tilt); Cam.snapKick(lat, C.snap[0], C.snap[1]); P.ribbonKick([bx / L, 0.3, bz / L], 0.12); }

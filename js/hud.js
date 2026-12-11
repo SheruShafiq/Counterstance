@@ -170,7 +170,7 @@ const HUD = {
     this.hpTrail = this.hpTrail > this.hpShown ? Math.max(this.hpShown, this.hpTrail - dt * 40) : this.hpShown;
     this.streakPop = Math.max(0, this.streakPop - dt * 5);
     if (this.broken) { this.broken.t += dt; if (this.broken.t > 1) this.broken = null; }
-    if (!(Touch.on && Game.banner)) { for (const n of this.notes) n.t += dt; this.notes = this.notes.filter((n) => n.t < 2); } // (on a phone a note waits out the place's card, then shows: FB-1155)
+    if (!(Touch.on && Game.banner)) { for (const n of this.notes) n.t += dt; this.notes = this.notes.filter((n) => n.t < (n.end || 2)); } // (on a phone a note waits out the place's card, then shows: FB-1155)
     for (const e of this.edges) e.t += dt; this.edges = this.edges.filter((e) => e.t < 0.6);
     for (const t of this.texts) {
       if (t.follow) { const c = t.follow.center; if (c && Number.isFinite(c[0])) { t.x = c[0] + t.fo[0]; t.y = c[1] + t.fo[1]; t.z = c[2] + t.fo[2]; } } // a callout stays on the body it hit as it moves (2026-10-07)

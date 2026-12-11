@@ -305,6 +305,7 @@ const Tune = {
     playerDmg: 1,       // × the damage you do
     // more (the user, 2026-10-01: "not enough sliders, give me even more tuning options")
     parryWindow: 1,     // × the parry's window (150 ms) and its grace for a late press (70 ms)
+    benchEarly: 130, benchLate: 70, benchLockout: 220, benchPace: 1, // the parry bench's numbers (Variant 'parry' B: combat.js BENCH_PARRY, enemies.js BENCH)
     enemySpeed: 1,      // × how fast they move (not how fast they swing)
     chargeSpeed: 1,     // × how fast the charged attack climbs its levels
     tagMax: 4,          // level 2's spray marks at most this many, the nearest first (the user, 2026-10-05: "there should be a limit")

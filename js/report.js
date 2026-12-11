@@ -31,9 +31,11 @@ const Report = {
   },
   landed(s) {
     // a blow lands once the grace after contact has run out (combat.js update): the contact was that long ago
-    const f = this.f; if (!f) return; const P = Player, at = Time.real - (s.hazard ? 0 : PARRY_GRACE * Tune.get('parryWindow')), since = at - (P.parryPressAt ?? -9), win = PARRY_WINDOW * Tune.get('parryWindow');
+    const f = this.f; if (!f) return; const P = Player, [win, grace] = this.win(), at = Time.real - (s.hazard ? 0 : grace), since = at - (P.parryPressAt ?? -9);
     f.hits.push({ at, who: this.name(s), dmg: s.dmg, why: since < 0.6 && since > win ? `pressed ${Math.round((since - win) * 1000)} ms too early (the window had closed)` : null });
   },
+  // the window and the late grace in seconds: the parry bench's own when it's on (Variant 'parry' B, its Tuning rows: combat.js BENCH_PARRY)
+  win() { const k = Tune.get('parryWindow'); return benchParry() ? [BENCH_PARRY.early, BENCH_PARRY.late] : [PARRY_WINDOW * k, PARRY_GRACE * k]; },
   summary(f = this.f) {
     const pressed = f.parries.filter((p) => !p.carried), carried = f.parries.length - pressed.length, ms = pressed.map((p) => p.ms).sort((a, b) => a - b), med = ms.length ? ms[ms.length >> 1] : null;
     const why = {}; for (const h of f.hits) { const k = h.why ? h.why.replace(/\d+ ms/, 'N ms') : 'no press'; why[k] = (why[k] || 0) + 1; }
@@ -41,7 +43,7 @@ const Report = {
     return { secs: Math.round(Time.real - f.at), pressed: pressed.length, carried, med, early: ms.filter((v) => v < 0).length, late: ms.filter((v) => v >= 0).length, ms, hits: f.hits.length, why, who, blocks: f.blocks, dodges: f.dodges, best: Combat.best, bestWall: Combat.stats.bestWall, counters: Combat.stats.releases };
   },
   open() {
-    const S = this.summary(), win = Math.round(PARRY_WINDOW * Tune.get('parryWindow') * 1000), grace = Math.round(PARRY_GRACE * Tune.get('parryWindow') * 1000);
+    const S = this.summary(), [win, grace] = this.win().map((v) => Math.round(v * 1000));
     let el = document.getElementById('report');
     if (!el) {
       el = document.createElement('div'); el.id = 'report';

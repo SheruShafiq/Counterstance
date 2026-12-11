@@ -92,7 +92,7 @@ const CROSS = { wind: A.R_WIND_S, hits: [0, 1, 2, 3, 4].map((i) => ({ t: 0.66 + 
 // ── the parry bench's duelist (Variant 'parry' B, Station 10; 2026-12-11): two attacks with no glint, read from the body alone. Each starts
 // in four phases: a setup that breaks the silhouette (15-16 frames), an apex held nearly still while the weight sinks, a release that starts
 // slow and lands fast (the contact key's own pace, rig.js 'snap'; the hips lead the blade by 2-3 frames on the chain), contact. A small cue
-// at the apex and the swing's sound 120 ms before contact (runAttack); never begun while off camera (think)
+// at the apex and the swing's steel with the release (runAttack); never begun while off camera (think)
 const benchDuel = () => benchParry() && Game.mode === 'playground' && Game.pgStation === 9;
 const BENCH = (() => {
   // (pass 2: coiled wide over the right shoulder, the body turned away and the head kept on her, the blade laid back off the vertical: a
@@ -108,29 +108,40 @@ const BENCH = (() => {
     const keys = []; if (setup > 0) keys.push(K(setup, apex, 'outCubic')); if (hold > 0) keys.push(K(setup + hold, sink, 'inOutSine'));
     const c = setup + hold + rel; keys.push(K(c, strike, 'snap', chain), K(c + 0.12, follow, 'outCubic'), K(dur, A.R_STANCE)); return clip(dur, keys);
   };
-  Object.assign(E_CLIPS, {
-    BX1: blow(0, 0, null, null, 0.117, A.R_STRIKE_S, A.R_FOLLOW_S, 1, 0.5),
-    BX2: blow(0.09, 0.06, X2_APEX, PD({ hy: -0.1 }, X2_APEX), 0.11, A.R_STRIKE_H, A.R_FOLLOW_H, 1, 0.55),
-    BX3: blow(0.07, 0.05, X3_APEX, PD({ hy: -0.17 }, X3_APEX), 0.1, A.R_STRIKE_S, A.R_FOLLOW_S, 1, 0.7),
-    BOVH: blow(0, 0, null, null, 0.15, A.R_STRIKE_H, A.R_FOLLOW_H, 0.8, 0.75),
-  });
   // the opening (pass 2): thrown wide open for the whole second, the weight back on the heels, the sword arm flung out and up behind, the
   // other arm out the far side, the chest square to her and the head knocked back; sagging a little, then back to guard only at the end
   const OPEN = PD({ hy: -0.1, hz: -0.18, lean: -34, yaw: 10, cYaw: 8, hdP: -34, rR: 0.42, aR: 122, yR: 0.38, bY: 165, bP: 38, bR: 20, rL: 0.4, aL: -112, yL: 0.18, grip: 0, fRx: 0.16, fRz: 0.16, fLx: -0.18, fLz: -0.38 });
   E_CLIPS.BOPEN = clip(1.0, [K(0.05, OPEN, 'snap'), K(0.82, PD({ hy: -0.16, hz: -0.2, lean: -30, hdP: -26, yR: 0.3, yL: 0.1 }, OPEN), 'linear'), K(1.0, A.R_STANCE, 'inOutSine')]);
   const wind = (setup, hold, apex, sink) => clip(setup + hold, [K(setup, apex, 'outCubic'), K(setup + hold, sink, 'inOutSine')]);
   const H = { range: 2.7, half: 75 };
-  const t1 = 0.25 + 0.2 + 0.117;
-  return {
-    cross: { bench: true, name: 'cross', windClip: wind(0.25, 0.2, X1_APEX, X1_SINK), hits: [
-      { ...H, t: t1, clip: 'BX1', st: 0.117, rel: 0.117, ap: 0.25, dmg: 10, weight: 'light', lunge: 5, yOff: 0 },
-      { ...H, t: t1 + 0.32, clip: 'BX2', st: 0.26, rel: 0.11, dmg: 10, weight: 'light', lunge: 4, yOff: 0.35 },
-      { ...H, t: t1 + 0.58, clip: 'BX3', st: 0.22, rel: 0.1, dmg: 16, weight: 'medium', lunge: 5, yOff: 0 },
-    ], end: t1 + 0.58 + 0.75 },
-    overhead: { bench: true, name: 'overhead', windClip: wind(0.27, 0.45, OVH_APEX, OVH_SINK), hits: [
-      { ...H, t: 0.27 + 0.45 + 0.15, clip: 'BOVH', st: 0.15, rel: 0.15, ap: 0.27, dmg: 28, weight: 'heavy', lunge: 6.5, yOff: 0.4, half: 60 },
-    ], end: 0.87 + 0.8 },
+  // pass 3: every hit of the cross has a wind-up you can see. After a contact: 50 ms of follow-through, a 130 ms setup to its own apex, a
+  // near-still hold (150 ms before hit 2, 220 ms before hit 3) with its apex cue, then a 150 ms release with the steel's bite: contacts
+  // 480 and 550 ms apart, the same every time (a deflect's freeze holds the blade, never the clock: freezeFor). The Tuning row Wind-up
+  // pace (benchPace) stretches every setup and hold, never a release; the clips are rebuilt when it changes
+  const FT = 0.05, REL = 0.15;
+  const build = (p) => {
+    const s2 = 0.13 * p, h2 = 0.15 * p, s3 = 0.13 * p, h3 = 0.22 * p;
+    Object.assign(E_CLIPS, {
+      BX1: blow(0, 0, null, null, REL, A.R_STRIKE_S, A.R_FOLLOW_S, 1, 0.5),
+      BX2: blow(s2, h2, X2_APEX, PD({ hy: -0.1 }, X2_APEX), REL, A.R_STRIKE_H, A.R_FOLLOW_H, 1, s2 + h2 + REL + 0.29),
+      BX3: blow(s3, h3, X3_APEX, PD({ hy: -0.17 }, X3_APEX), REL, A.R_STRIKE_S, A.R_FOLLOW_S, 1, s3 + h3 + REL + 0.48),
+      BOVH: blow(0, 0, null, null, 0.15, A.R_STRIKE_H, A.R_FOLLOW_H, 0.8, 0.75),
+    });
+    const t1 = (0.25 + 0.2) * p + REL, t2 = t1 + FT + s2 + h2 + REL, t3 = t2 + FT + s3 + h3 + REL, to = (0.27 + 0.45) * p + 0.15;
+    return {
+      cross: { bench: true, name: 'cross', windClip: wind(0.25 * p, 0.2 * p, X1_APEX, X1_SINK), hits: [
+        { ...H, t: t1, clip: 'BX1', st: REL, rel: REL, ap: 0.25 * p, dmg: 10, weight: 'light', lunge: 5, yOff: 0 },
+        { ...H, t: t2, clip: 'BX2', st: s2 + h2 + REL, rel: REL, ap: t2 - REL - h2, hold: [t2 - REL - h2, t2 - REL], dmg: 10, weight: 'light', lunge: 4, yOff: 0.35 },
+        { ...H, t: t3, clip: 'BX3', st: s3 + h3 + REL, rel: REL, ap: t3 - REL - h3, hold: [t3 - REL - h3, t3 - REL], dmg: 16, weight: 'medium', lunge: 5, yOff: 0 },
+      ], end: t3 + 0.75 },
+      overhead: { bench: true, name: 'overhead', windClip: wind(0.27 * p, 0.45 * p, OVH_APEX, OVH_SINK), hits: [
+        { ...H, t: to, clip: 'BOVH', st: 0.15, rel: 0.15, ap: 0.27 * p, dmg: 28, weight: 'heavy', lunge: 6.5, yOff: 0.4, half: 60 },
+      ], end: to + 0.8 },
+    };
   };
+  let pace = 1, defs = build(1);
+  const now = () => { const p = typeof Tune !== 'undefined' ? Tune.get('benchPace') || 1 : 1; if (p !== pace) { pace = p; defs = build(p); } return defs; };
+  return { get cross() { return now().cross; }, get overhead() { return now().overhead; } };
 })();
 
 // The dock hand lets the weight of the tool cross the body. The reactor guard presents the loaded left sleeve.
@@ -216,7 +227,10 @@ class Enemy {
     return to === Player ? Combat.strike(s) : Net.strikeRemote(this, s, to); // (to my partner, or in the arcade for six another seat's body: seats.js)
   }
   get pan() { return panOf(this.x, this.z); }
-  freezeFor(t) { this.frozenT = Math.max(this.frozenT, t); }
+  freezeFor(t) { // (a bench attack's clock runs on through it, only in a follow-through and ending before the next wind-up: the blade holds, the rhythm doesn't)
+    const at = this.state === 'attack' && this.atk; if (at && at.def.bench) { const c = at.def.hits[at.played - 1], n = at.def.hits[at.played]; if (c && at.t < c.t - 1e-6) t = 0; else if (n) t = Math.min(t, n.t - n.st - at.t); } // (never inside a wind-up)
+    this.frozenT = Math.max(this.frozenT, t);
+  }
   shake(t, a, air = false) { if (!(t > 0)) return; this.shakeT = this.shakeMax = t; this.shakeA = a * (this.state === 'guard' ? 0.5 : 1); this.shakeAir = air; }
   distTo(P) { return Math.hypot(P.x - this.x, P.z - this.z); }
 
@@ -226,7 +240,7 @@ class Enemy {
     if ((this.tgtT = (this.tgtT || 0) - dt) <= 0 && this.state !== 'attack') { this.tgtT = 0.4; this.tgt = Net.nearestHero(this); }
     this.time += dt; this.stateT += dt;
     this.glintT = Math.max(0, this.glintT - dt); this.hitFlash = Math.max(0, this.hitFlash - dt * 5); this.shownHpT = Math.max(0, this.shownHpT - dt);
-    if (this.frozenT > 0) { this.frozenT -= dt; this.animate(0); return; }
+    if (this.frozenT > 0) { this.frozenT -= dt; if (this.state === 'attack' && this.atk && this.atk.def.bench) this.atk.t += dt; this.animate(0); return; }
     if (this.thr) this.takeThrow(); // a hit's throw: off their feet, or a shove (bodies.js)
     this.cooldown -= dt;
     if (this.state !== 'broken' && this.state !== 'stagger') this.posture = Math.max(0, this.posture - dt * 0.18);
@@ -440,11 +454,11 @@ class Enemy {
         Sound.enemySwing({ pan: this.pan, heavy: h.weight === 'heavy' }); }
       at.played++;
     }
-    if (def.bench) { // (the bench: a small cue at the apex, the lunge on the release, the swing's sound 120 ms before contact)
+    if (def.bench) { // (the bench: a small cue at the apex, the lunge and the swing's steel with the release)
       const H = def.hits;
       while (at.ap < H.length && (H[at.ap].ap === undefined || at.t >= H[at.ap].ap)) { if (H[at.ap].ap !== undefined) Sound.enemyApex({ pan: this.pan, heavy: H[at.ap].weight === 'heavy' }); at.ap++; }
       while (at.lg < H.length && at.t >= H[at.lg].t - H[at.lg].rel) { const h = H[at.lg]; this.vx = Math.sin(this.yaw) * h.lunge; this.vz = Math.cos(this.yaw) * h.lunge; at.lg++; }
-      while (at.sw < H.length && at.t >= H[at.sw].t - 0.12) { Sound.enemyBite({ pan: this.pan, heavy: H[at.sw].weight === 'heavy' }); at.sw++; } // (steel, not air: audio.js enemyBite)
+      while (at.sw < H.length && at.t >= H[at.sw].t - H[at.sw].rel) { Sound.enemyBite({ pan: this.pan, heavy: H[at.sw].weight === 'heavy' }); at.sw++; } // (steel, not air: audio.js enemyBite)
     }
     while (at.next < def.hits.length && at.t >= def.hits[at.next].t) {
       const h = def.hits[at.next];
@@ -527,7 +541,8 @@ class Enemy {
     if (!this.alive) return;
     if (h && h.jackpot) this.jackpot();
     const p = this.contactJoint(h && h.hand); FX.burst(p.x, p.y, p.z, 6, { speed: [2, 6], colors: ['#fff', this.cfg.rim], life: [0.1, 0.2] });
-    const at = this.atk, more = !!(at && at.def && at.next < at.def.hits.length - 1); // custom attacks (blink, volleys) are single blows
+    const at = this.atk, hi = benchParry() && at && at.def && h ? at.def.hits.indexOf(h) : -1; // (the bench: a blow deflected in the late grace is counted as itself, not as the one after it)
+    const more = hi >= 0 ? hi < at.def.hits.length - 1 : !!(at && at.def && at.next < at.def.hits.length - 1); // custom attacks (blink, volleys) are single blows
     // A parry costs them posture, never health (the user, 2026-09-25): the Weight is the reward,
     // and damage comes from attacks and Counters. The prototype's recoil chip is gone.
     this.hitFlash = 0.2;

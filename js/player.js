@@ -644,10 +644,12 @@ const Player = {
     if (this.state === 'dead' || this.state === 'release') return;
     if (this.state === 'gather') this.abandonGather('parry');
     const bench = benchParry(), B = BENCH_PARRY;
-    if (bench && this.state === 'stumble' && this.stateT < 0.18) return; // (the bench's tumble: the parry opens again 0.18 s in)
-    if (this.rust > 0) { if (bench) this.rust = Math.min(Math.max(this.rust, B.rerust), B.rustCap - (Time.real - (this.rustAt ?? Time.real))); this.rustFlash = 1; Sound.rust(); return; } // (the bench: a press inside the lockout sets it back to 200 ms left, capped at 380 ms from the whiff)
+    if (bench && this.state === 'stumble' && this.stateT < 0.18) { this.lockedAt = Time.real; benchCall('LOCKED', COL.red); return; } // (the bench's tumble: the parry opens again 0.18 s in)
+    if (this.rust > 0) { if (bench) { this.rust = B.rust; this.lockedAt = Time.real; benchCall('LOCKED', COL.red); } this.rustFlash = 1; Sound.rust(); return; } // (the bench: a press inside the lockout starts it over, at the full lockout)
     // pressing again while an unanswered window is still open is a guess, not a read
-    if (this.parryWin > 0 && !this.caught) { this.parryWin = 0; this.rust = bench ? B.rust : PARRY_RUST; this.rustAt = Time.real; this.rustFlash = 1; Sound.rust(); return; }
+    if (bench && this.parryWin > 0 && !this.caught) return; // (the bench: a second press inside her own open window is ignored; a nervous double-tap keeps a good read)
+    if (this.parryWin > 0 && !this.caught) { this.parryWin = 0; this.rust = bench ? B.rust : PARRY_RUST; this.rustAt = Time.real; this.rustFlash = 1; Sound.rust(); if (bench) { this.lockedAt = Time.real; benchCall('LOCKED', COL.red); } return; }
+    if (bench) { const c = Combat.benchLanded; if (c && c.at > (this.parryPressAt ?? -9) && Time.real - c.at < 0.25) benchCall(`LATE BY ${Math.max(1, Math.round((Time.real - c.at - B.late) * 1000))} MS`, '#ffcf5a'); } // (pressed after a blow already landed, within 250 ms of its contact: never an early press for the next one)
     this.parryWin = bench ? B.early : PARRY_WINDOW * Tune.get('parryWindow'); this.caught = false; this.parryPressAt = Time.real;
     if (bench) { // (the bench: a press never slows her: no slide cancel, no sprint stopped; her movement keeps its clip)
       if (this.state === 'attack' || this.state === 'iaiCharge') { this.state = 'free'; this.attack = null; this.anim.setProc(procIdle, 0.05); }
