@@ -89,6 +89,12 @@ const Preview = {
     if (typeof Net !== 'undefined' && Net.connected) return this.words(win, id, 'Shown live outside co-op (there the world doesn\'t stop for a menu).');
     const live = Game.state === 'paused' || Game.state === 'title';
     if (!live) return this.words(win, id);
+    if (typeof PlaceWarm !== 'undefined' && !PlaceWarm.isWarm()) { // (the world behind the title, never drawn yet: warmed first, its words meanwhile: main.js PlaceWarm.key)
+      const pending = this.pending = [host, win, id];
+      PlaceWarm.warmNow().then(() => { if (this.pending === pending && document.body.contains(win) && PlaceWarm.isWarm()) { this.pending = null; this.show(...pending); } });
+      return this.words(win, id, 'The live view is being prepared.');
+    }
+    this.pending = null;
     this.host = host; this.win = win;
     if (!this.on) this.start();
     if (id !== this.id) { this.id = id; this.t = 0; this.next = 0.35; this.cut = (this.cut || 0) + 1; }
