@@ -7,7 +7,7 @@
 // The sums are in the old picture's units, where 1 is white on screen, and are scaled at the end by the camera's white
 // (Light.whiteNode), as every unlit thing of the old game is (boot.js).
 import * as T from 'three/webgpu';
-import { Fn, If, texture, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, cameraProjectionMatrix, modelViewMatrix, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize, cross, positionGeometry, positionLocal, normalWorld, time } from 'three/tsl';
+import { Fn, If, reference, uniform, normalWorldGeometry, faceDirection, positionWorld, cameraPosition, cameraProjectionMatrix, modelViewMatrix, output, select, smoothstep, dot, vec2, vec3, vec4, float, mix, uv, fwidth, sin, cos, max, abs, exp, step, length, attribute, uniformArray, Loop, atan, mod, fract, floor, clamp, min, dFdx, dFdy, int, pow, normalize, cross, positionGeometry, positionLocal, normalWorld, time } from 'three/tsl';
 import { Light } from './light.js';
 
 // the club slice's figure law (?slice=club, 2026-11-28; dev/targets/club_fight_close.jpg): every enemy a Taken shade, smooth slate-charcoal
@@ -117,22 +117,6 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
       if (sheet) {
         const q = max(nv, 0).mul(max(nv, 0));
         band = float(1).sub(smoothstep(0.75, 2, q.div(max(fwidth(q), 1e-5))));
-        if (U.uFootBand) {
-          const cut = f('uFootBand', 0.29);
-          const footEdge = smoothstep(cut, cut.add(0.055), abs(nv)).oneMinus();
-          band = max(band, footEdge.mul(smoothstep(0.006, 0.035, positionGeometry.y)));
-        }
-        if (U.uSheetW) {
-          // A broader silver edge on the limbs, with a much narrower band on the face and trunk.
-          const width = f('uSheetW', 0);
-          const chart = U.uMaskScale ? null : attribute('aRest', 'vec4');
-          const trunk = chart ? smoothstep(0.20, 0.29, abs(chart.x)).oneMinus().mul(smoothstep(1.02, 1.18, chart.y)) : null;
-          const cut = chart ? width.mul(mix(0.97, 0.46, trunk)) : width;
-          const facing = abs(dot(normalize(n), V));
-          const grazing = smoothstep(cut, cut.add(0.045), facing).oneMinus();
-          const shoulder = chart ? smoothstep(1.53, 1.69, chart.y).mul(smoothstep(0.34, 0.41, abs(chart.x)).oneMinus()) : float(0);
-          band = max(band, grazing.mul(shoulder.mul(0.995).oneMinus()));
-        }
       }
       else { const lo = bLo.add(bSide.mul(float(1).sub(moon)).mul(0.45)); band = smoothstep(lo, lo.add(bHi.sub(bLo)), edge).mul(top); } // (bandSide: the suits' rim wide on the lit side, tapering to points on the far one)
       col = mix(base, albCol, f('uHint', 0).add(f('uKeep', 0))).mul(moon.mul(0.4).add(0.8)); // the dark, with a breath of the colour
@@ -192,48 +176,15 @@ export class FigureMaterial extends T.MeshBasicNodeMaterial {
           col = col.mul(float(1).sub(crease.mul(0.38).mul(crown))).add(edgeCol.mul(edgeK).mul(max(lip.mul(crown).mul(0.62), hem)).mul(shadeK));
         } else {
           const eW = max(fwidth(cUv.x).mul(1.4), float(0.032));
-          const hemLine = float(1).sub(smoothstep(float(0.0), eW, cUv.x));
+          // A cut edge approaches zero from one side. A combed part crosses it,
+          // so take the distance after interpolation to keep a continuous stroke.
+          const hemLine = float(1).sub(smoothstep(float(0.0), eW, abs(cUv.x)));
           // (v8.1: uv.y under 1 marks a fine warm-white accent, 1 - uv.y its strength (dress.js shionHairShell: the bangs' lips along their
           // V-partings, the curtains' front edges, the temple lock's top lip): a line about a pixel wide just inside the cut edge's outline)
           const sel = float(1).sub(cUv.y).clamp(0, 1), lw = max(fwidth(cUv.x).mul(0.9), float(0.018));
           const lip = float(1).sub(smoothstep(lw.mul(0.45), lw.mul(1.35), abs(cUv.x.sub(0.2))));
           col = col.add(edgeCol.mul(edgeK).mul(hemLine).mul(shadeK)).add(vec3(1.0, 0.95, 0.9).mul(f('uAccentK', 0.0)).mul(lip).mul(sel).mul(shadeK));
         }
-      }
-      if (U.uComb) {
-        const lock = abs(fract(uv().x.mul(f('uComb', 12))).sub(0.5));
-        const thread = smoothstep(0.477, 0.497, lock).mul(smoothstep(0.16, 0.6, uv().y));
-        const sweep = uv().y.add(lock.mul(0.052));
-        const shine = smoothstep(0.58, 0.61, sweep).mul(smoothstep(0.69, 0.74, sweep).oneMinus());
-        col = col.add(vec3(0.035, 0.04, 0.052).mul(shine).mul(lit));
-        col = col.add(vec3(0.17, 0.19, 0.22).mul(thread).mul(lit));
-      }
-      if (U.uGloveEdge) {
-        const finger = step(f('uGloveEdge', 0.087), positionGeometry.y.add(positionGeometry.x.mul(0.42)));
-        col = mix(col, vec3(0.43, 0.49, 0.55).mul(smoothstep(0.18, 0.73, nv).mul(mix(0.38, 1, smoothstep(-0.015, 0.003, positionGeometry.z.negate())))).mul(lit), finger);
-      }
-      if (U.uClydeInk) {
-        const face = !!U.uMaskScale, rest = face ? positionGeometry.mul(r('uMaskScale', 'vec3', vec3(1))) : attribute('aRest', 'vec4');
-        const x = face ? atan(abs(rest.x), max(rest.z, 0.001)).mul(41) : abs(rest.x).mul(418);
-        const y = float(face ? 151 : 1028).sub(rest.y.mul(418));
-        const back = face ? float(0) : step(0, rest.z.negate()).mul(256);
-        const st = vec2(x.min(243).add(back), y.clamp(0, 1023)).div(vec2(512, 1024));
-        const inkValue = texture(U.uClydeInk.value, st).r;
-        const mask = face ? smoothstep(0, 0.037, rest.z).mul(step(y, 211))
-          : smoothstep(0.14, 0.33, abs(rest.z)).mul(step(191, y));
-        let paint = inkValue.mul(inkValue).mul(1.15).mul(mask);
-        if (!face) {
-          // Taper the wrap at the biceps and traps where the planar marks would stretch around the side.
-          const arm = smoothstep(150, 164, x).mul(smoothstep(435, 458, y).oneMinus());
-          const neck = smoothstep(28, 39, x).mul(smoothstep(56, 71, x).oneMinus()).mul(smoothstep(232, 247, y).oneMinus());
-          paint = paint.mul(mix(1, smoothstep(0.47, 0.68, abs(rest.z)), max(arm, neck)));
-          const pit = smoothstep(86, 102, x).mul(smoothstep(116, 135, x).oneMinus())
-            .mul(smoothstep(277, 300, y)).mul(smoothstep(350, 388, y).oneMinus());
-          col = col.mul(pit.mul(0.99).oneMinus());
-        }
-        col = max(col, vec3(0.84, 0.92, 1).mul(paint).mul(lit));
-        // A fine ink contour keeps adjacent white planes separate at the elbow and jaw.
-        col = col.mul(smoothstep(0.04, 0.24, abs(dot(normalize(n), V))).mul(0.9).add(0.1));
       }
       if (look.print && geo && geo.getAttribute('aPrint')) col = col.add(hairPrint(r('uPrintCol', 'color', vec3(1, 0.953, 0.906)), lit));
       if (this.kind === 'suit' && U.uL0) { const m = suitMarks(U, r, stars, arr); col = col.add(r('uLineCol', 'color', vec3(1)).mul(m.lines).mul(f('uLineI', 0.6)).mul(lit).mul(stars ? 0.6 : 1)); if (m.stars) col = col.add(vec3(0.65, 0.72, 0.85).mul(m.stars).mul(lit)); }
